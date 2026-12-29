@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rekentool pensioen</title>
+<meta name="claude:search" content="Nederlandse rekentool voor je pensioen: vul je leeftijd, gewenste inkomen, koophuis en aannames in en zie hoeveel je elke maand moet beleggen. Vergelijkt loondienst met zelfstandig werken en je huis houden met verkopen, met grafiek en advies. Pensioencalculator, retirement calculator.">
+<style>
+:root {
+  /* bewust alleen een licht thema */
+  color-scheme: light;
+  /* stijl geïnspireerd op stripe.com: navy tekst, indigo accent, blauwige schaduwen */
+  --navy: #0a2540;
+  --bg: #f6f9fc; --surface-1: #ffffff; --surface-2: #f1f4f9; --rand: #e3e8ee;
+  --text-primary: #0a2540; --text-secondary: #425466; --grid: #e9edf2;
+  --accent: #635bff; --op-accent: #ffffff; --plus: #0b7a50; --min: #df1b41;
+  --series-1: #635bff; --series-2: #ff7a45; --series-3: #00b3a4;
+  --series-4: #f5a623; --series-5: #ea4c89; --series-6: #0e9f6e;
+  --schaduw: 0 2px 5px -1px rgba(50,50,93,.12), 0 1px 3px -1px rgba(0,0,0,.08);
+  --schaduw-hoog: 0 13px 27px -5px rgba(50,50,93,.25), 0 8px 16px -8px rgba(0,0,0,.3);
+  --schaduw-hover: 0 8px 20px -6px rgba(50,50,93,.14), 0 3px 8px -4px rgba(0,0,0,.08);
+}
+* { box-sizing: border-box; }
+@media (min-width: 701px) {
+  html { zoom: 1.1; }
+}
+body { margin: 0; overflow-x: hidden; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+main { max-width: 1200px; margin: 0 auto; padding: 26px 16px 70px; }
+h2 { font-size: 24px; font-weight: 650; margin: 0 0 4px; letter-spacing: -.4px; }
+h3 { font-size: 15px; margin: 0 0 10px; }
+.sub { color: var(--text-secondary); font-size: 13px; }
+.kaart { background: var(--surface-1); border: 1px solid var(--rand); border-radius: 14px; padding: 18px; box-shadow: var(--schaduw); }
+.rij { display: flex; gap: 16px; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
+.breed { grid-column: span 2; }
+@media (max-width: 700px) {
+  .breed { grid-column: auto; }
+  main { padding: 14px 10px 60px; }
+  .kaart { padding: 12px; }
+}
+.kaart table { font-size: 14px; }
+.kaart th, .kaart td { padding: 6px 5px; }
+.mt { margin-top: 16px; }
+.plus { color: var(--plus); }
+.min { color: var(--min); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+tr.totaal td { font-weight: 650; border-bottom: none; border-top: 1px solid var(--rand); }
+tbody tr.klik { cursor: pointer; }
+tbody tr.klik:hover td { background: var(--surface-2); }
+.scroll { overflow-x: auto; }
+.stip { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+button, .knop { font: inherit; border: 1px solid var(--rand); background: var(--surface-1); color: var(--text-primary); padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 500; box-shadow: var(--schaduw); transition: transform .12s, box-shadow .12s, filter .12s; }
+.knop:hover { text-decoration: none; }
+button.primair, .knop.primair { background: var(--accent); border-color: var(--accent); color: var(--op-accent); font-weight: 600; border-radius: 999px; box-shadow: 0 2px 5px -1px rgba(50,50,93,.25), 0 1px 3px -1px rgba(0,0,0,.3); }
+button.primair:hover, .knop.primair:hover { background: var(--navy); border-color: var(--navy); }
+button.primair:hover, .knop.primair:hover { transform: translateY(-1px); }
+button:hover { filter: brightness(0.97); }
+input, select, textarea { font: inherit; color: inherit; background: var(--surface-1); border: 1px solid var(--rand); border-radius: 6px; padding: 6px 8px; }
+input.bedrag { width: 130px; text-align: right; font-variant-numeric: tabular-nums; }
+label.veld { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+.knoppen { display: flex; gap: 8px; flex-wrap: wrap; }
+.segment { display: inline-flex; border: 1px solid var(--rand); border-radius: 7px; overflow: hidden; }
+.segment button { border: none; border-radius: 0; padding: 5px 10px; font-size: 13px; }
+.segment button.aan { background: var(--surface-2); font-weight: 600; }
+.grafiek { position: relative; }
+.grafiek svg { display: block; width: 100%; overflow: visible; }
+.grafiek text { fill: var(--text-secondary); font-size: 11px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--rand); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 3; display: none; font-variant-numeric: tabular-nums; }
+.tip table td { padding: 1px 4px; border: none; }
+.melding { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 16px; border-radius: 8px; z-index: 20; }
+.melding.fout { background: #b3261e; }
+.leeg { color: var(--text-secondary); padding: 30px; text-align: center; }
+body.band::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 440px; transform: skewY(-6deg); transform-origin: 0 0;
+  background: radial-gradient(60% 120% at 85% 10%, #90e0ff 0%, rgba(144,224,255,0) 60%), radial-gradient(50% 120% at 55% 100%, #ffcb57 0%, rgba(255,203,87,0) 65%), linear-gradient(100deg, #a960ee 0%, #ff333d 45%, #ffcb57 70%, #90e0ff 100%); }
+body.band main > .rij h2, body.band main > .rij .sub { color: #fff; }
+body.band main > .rij .sub { opacity: .9; }
+body.band main > .rij > div > a:not(.knop) { color: #fff; }
+body.band main > .rij .knop.primair { background: var(--navy); border-color: var(--navy); }
+body.band main > .rij .knop.primair:hover { background: #fff; color: var(--navy); border-color: #fff; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+.secties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+.sectie { --g1: #a960ee; --g2: #ff5a8a; --k: color-mix(in srgb, var(--g1) 62%, var(--navy)); grid-column: 1 / -1; min-width: 0; position: relative; border-radius: 16px; padding: 26px 30px 28px; box-shadow: var(--schaduw);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--g1) 24%, #fff), color-mix(in srgb, var(--g2) 24%, #fff)); }
+.sectie-kop { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.sectie-kop h2 { font-size: 17px; font-weight: 650; margin: 0; letter-spacing: -.2px; }
+.sectie-kop .sub { margin-left: auto; text-align: right; }
+.icoon { width: 32px; height: 32px; border-radius: 9px; flex: none; display: grid; place-items: center; color: var(--k); background: color-mix(in srgb, var(--k) 13%, #fff); }
+.sectie .icoon { background: #fff; box-shadow: var(--schaduw); }
+.icoon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.som { --n: 1; container-type: inline-size; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: repeat(5, auto); column-gap: 8px; }
+.op { grid-row: 1 / -1; align-self: center; width: 40px; text-align: center; color: color-mix(in srgb, var(--k) 70%, #fff); font-size: 44px; font-weight: 600; line-height: 1; }
+.tegel { flex: 1 1 0; min-width: 0; background: #fff; position: relative; border-radius: 12px; padding: 16px 18px; box-shadow: var(--schaduw); display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; row-gap: 0; justify-items: center; align-items: end; text-align: center; transition: box-shadow .15s, transform .15s; }
+.tegel > .label { grid-row: 2; }
+.tegel > .bedrag { grid-row: 4; }
+.tegel > .rest { grid-row: 5; align-self: start; width: 100%; display: flex; flex-direction: column; align-items: center; }
+.tegel.resultaat { box-shadow: var(--schaduw), inset 0 0 0 1.5px color-mix(in srgb, var(--k) 45%, #fff); }
+.tegel.resultaat .label { color: color-mix(in srgb, var(--k) 75%, var(--navy)); font-weight: 600; }
+.tegel.resultaat .bedrag { font-size: min(54px, calc((100cqi / var(--n) - 50px) * .19)); color: color-mix(in srgb, var(--k) 80%, var(--navy)); }
+.tegel[data-href]:not([data-href=""]) { cursor: pointer; }
+.tegel[data-href]:not([data-href=""]):not(.draai):hover { transform: translateY(-2px); box-shadow: var(--schaduw-hover); }
+.som { perspective: 1400px; }
+@media (min-width: 661px) {
+  .tegel.resultaat .bedrag.lang { font-size: min(46px, calc((100cqi / var(--n) - 50px) * .15)); }
+}
+.tegel .achter { position: absolute; inset: 0; border-radius: inherit; background: #fff; padding: 16px 18px; display: flex; flex-direction: column; justify-content: center;
+  transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: auto; }
+.tegel .label { font-size: 13px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 8px; }
+@media (min-width: 661px) and (max-width: 1080px) {
+  .som[style*="--n: 4"] .tegel { --fw: 0px; padding-left: 12px; padding-right: 12px; }
+}
+.tegel .bedrag { white-space: nowrap; font-size: min(36px, calc((100cqi / var(--n) - 50px - var(--fw, 0px)) * .17)); font-weight: 700; letter-spacing: -1px; line-height: 1.15; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.tegel .klein { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.klein-knop { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; box-shadow: none; }
+.sectie-kop .klein-knop { margin-left: auto; }
+.bank { padding: 2px 5px; border-radius: 5px; font-size: 10px; font-weight: 700; line-height: 1.25; letter-spacing: .2px; color: color-mix(in srgb, var(--b) 78%, var(--navy)); background: color-mix(in srgb, var(--b) 13%, #fff); }
+.veld[hidden] { display: none; }
+.samen .gvak { display: grid; grid-template-rows: none; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.gpijl { width: 16px; height: 16px; fill: none; stroke: var(--text-secondary); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s; }
+@media (max-width: 1150px) {
+  .samen .gvak { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 960px) {
+  .samen .gvak { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gpijl { transition: none; }
+}
+@media (max-width: 1150px) {
+  .bank { padding: 2px 3px; font-size: 9px; letter-spacing: 0; }
+}
+@keyframes geteld { 45% { transform: scale(1.045); } }
+@keyframes slotmis { 25% { transform: translateX(-9px); } 75% { transform: translateX(9px); } }
+.sectie.uit { opacity: .6; }
+.sectie.nul, .tegel.nul { filter: grayscale(1); opacity: .5; }
+.rtuitleg { max-width: 820px; margin: 24px auto 0; text-align: center; font-size: 17px; line-height: 1.6; text-wrap: balance; color: var(--navy); }
+@media (max-width: 700px) {
+  .rtuitleg { font-size: 16px; margin-top: 18px; }
+}
+.rtvelden { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rtvelden.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rtvelden.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.rtveld { background: #fff; border-radius: 14px; box-shadow: var(--schaduw); padding: 18px 14px; text-align: center; min-width: 0; display: flex; flex-direction: column; }
+.rtveld .rtinvoer { margin-top: auto; padding-top: 10px; }
+.rtveld:focus-within { box-shadow: 0 0 0 3px var(--accent), var(--schaduw); }
+.rtveld label { display: block; font-size: 15px; font-weight: 600; color: var(--text-secondary); }
+.rtveld small { display: block; margin-top: 6px; font-size: 12.5px; color: var(--text-secondary); }
+.rtinvoer { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.rtinvoer button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--navy); font-size: 24px; line-height: 1; cursor: pointer; }
+.rtinvoer button:hover { filter: brightness(.95); }
+.rtgetal { display: flex; align-items: baseline; justify-content: center; gap: 5px; min-width: 0; color: var(--navy); font-weight: 700; }
+.rtgetal i { font-style: normal; font-size: 18px; color: var(--text-secondary); font-weight: 600; }
+.rtgetal input { min-width: 0; max-width: 100%; padding: 0; border: 0; background: none; box-shadow: none; outline: none; text-align: center; font: inherit; font-size: 44px; letter-spacing: -1px; line-height: 1.15; color: inherit; font-variant-numeric: tabular-nums; }
+.n5 .rtgetal input { font-size: 28px; }
+.n5 .rtgetal i { font-size: 14px; }
+.n5 .rtinvoer button { width: 34px; height: 34px; font-size: 20px; }
+.n5 .rtveld { padding: 14px 10px; }
+.n5 .rtveld label { font-size: 13.5px; }
+.n2 .rtveld .rtinvoer, #rt-koop .rtveld .rtinvoer { margin-top: 0; }
+@media (min-width: 701px) and (max-width: 1000px) {
+  #rt-koop .n3 .rtveld label { min-height: 2.6em; }
+}
+@media (max-width: 1000px) {
+  .rtgetal input { font-size: 34px; }
+  .n2 .rtgetal input { font-size: 31px; }
+  .rtgetal i { font-size: 15px; }
+  .rtinvoer button { width: 36px; height: 36px; }
+  .rtvelden.n5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .rtvelden, .rtvelden.n2 { grid-template-columns: 1fr; gap: 10px; }
+  .rtvelden.n5 { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rtgetal input { font-size: 34px; }
+  .rtinvoer button { width: 42px; height: 42px; }
+  .n5 .rtgetal input { font-size: 24px; }
+  .n5 .rtgetal { gap: 3px; }
+  .n5 .rtinvoer { gap: 3px; }
+  .n5 .rtinvoer button { width: 32px; height: 32px; }
+}
+@media (max-width: 700px) {
+  #rt-schema .rtsamen { display: none; }
+  #rt-schema :is(th, td) { white-space: normal; padding-left: 4px; padding-right: 4px; }
+  #rt-schema tr:not(:last-child) td { white-space: nowrap; }
+  #rt-schema table { font-size: 12px; }
+  #rt-schema th { font-size: 11px; }
+}
+.rtkosten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.rtkosten > .kaart { display: flex; flex-direction: column; margin: 0; }
+.rtkosten h3 { margin: 4px 14px 8px; font-size: 18px; color: var(--navy); }
+.rtkosten table { width: 100%; min-width: 0; }
+.rtkosten td { padding: 7px 14px; font-size: 16px; vertical-align: middle; white-space: normal; }
+.rtkosten td:first-child { text-align: left; }
+.rtkosten td:last-child { text-align: right; }
+.rtkosten label { display: block; }
+.rtkosten .rtvast { padding: 15px 24px 15px 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rtkosten [hidden] { display: none; }
+.rteuro { display: inline-flex; align-items: center; gap: 8px; }
+.rteuro i { font-style: normal; color: var(--text-secondary); }
+.rteuro input { width: 110px; text-align: right; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rtsom { display: flex; justify-content: space-between; gap: 12px; margin-top: auto; padding: 14px 24px 6px 14px; font-size: 17px; font-weight: 700; color: var(--navy); }
+.rtsom b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kaart > .rtsom { border-top: 2px solid var(--navy); }
+.rtkosten > .rttotaal { grid-column: 1 / -1; flex-direction: row; align-items: baseline; padding: 20px 34px; font-size: 22px; }
+@media (max-width: 1000px) {
+  .rtkosten h3 { margin-left: 4px; }
+  .rtkosten td { padding-left: 4px; padding-right: 4px; }
+  .rtkosten .rtvast { padding-left: 4px; padding-right: 14px; }
+  .rteuro { gap: 6px; }
+  .rteuro input { width: 80px; }
+  .rtsom { padding-left: 4px; padding-right: 14px; }
+}
+@media (max-width: 780px) {
+  .rtkosten { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .rtkosten { grid-template-columns: 1fr; gap: 10px; }
+  .rtkosten h3 { margin-left: 4px; }
+  .rtkosten td { padding-left: 4px; padding-right: 4px; }
+  .rteuro input { width: 88px; }
+  .rtsom { padding-left: 4px; padding-right: 14px; }
+  .rtkosten > .rttotaal { padding: 16px 26px 16px 18px; font-size: 18px; }
+}
+.rtklap summary { list-style: none; margin: 0; color: var(--navy); }
+.rtklap summary::-webkit-details-marker { display: none; }
+.rtklap[open] summary { margin-bottom: 22px; }
+.rtklap .gpijl { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--navy); stroke-width: 2; transform: none; transition: transform .15s; }
+.rtklap[open] .gpijl { transform: rotate(180deg); }
+#rt-kortsom, #rt-kortomzet { font-size: 19px; white-space: nowrap; }
+@media (max-width: 700px) {
+  #rt-kortomzet { font-size: 16px; white-space: normal; }
+}
+.rtkort { margin-left: auto; font-size: 15px; font-weight: 600; color: var(--navy); text-align: right; }
+.rtwissel { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 20px; }
+.rtkeuze { display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(10, 37, 64, .14); }
+.rtkeuze button { padding: 12px 26px; border: 0; border-radius: 999px; background: none; box-shadow: none; font: inherit; font-size: 17px; font-weight: 600; color: var(--navy); cursor: pointer; }
+.rtkeuze button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+.rtkeuze button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 700px) {
+  .rtkeuze { width: 100%; }
+  .rtkeuze button { flex: 1; padding: 12px 6px; font-size: 16px; }
+}
+@media (min-width: 1001px) {
+  #rt-w_waarde, #rt-w_over { font-size: 34px; }
+}
+@media (min-width: 1001px) and (max-width: 1150px) {
+  .rtvelden.n3 .rtgetal input { font-size: 36px; }
+  #rt-w_waarde, #rt-w_over { font-size: 26px !important; }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  #rt-koop .n3 .rtgetal input { font-size: 21px; }
+  #rt-koop .n3 .rtinvoer button { width: 32px; height: 32px; font-size: 18px; }
+}
+.rtgroep + .rtgroep { margin-top: 26px; }
+.rtgroep h3 { margin: 0 0 12px; font-size: 18px; color: var(--navy); }
+#rt-koop { margin-top: 0; }
+#rt-koop .rtvelden + .rtvelden { margin-top: 16px; }
+.rtslot { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
+.rtslot .kaart { padding: 22px 24px; }
+.rtslot h3 { margin: 0 0 4px; font-size: 19px; color: var(--navy); }
+.rtslot .rtbedrag { font-size: 30px; font-weight: 700; letter-spacing: -.5px; line-height: 1.25; color: var(--navy); }
+.rtslot .rtbedrag small { font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.rtslot .sub { margin: 2px 0 0; }
+.rtslot h4 { margin: 18px 0 6px; font-size: 15px; color: var(--navy); }
+.rtslot ul { list-style: none; margin: 0; padding: 0; }
+.rtslot li { position: relative; padding: 5px 0 5px 26px; font-size: 15.5px; line-height: 1.45; }
+.rtslot li::before { position: absolute; left: 2px; top: 4px; font-weight: 700; font-size: 18px; line-height: 1.3; }
+.rtslot .voor li::before { content: "+"; color: #0a7a50; }
+.rtslot .tegen li::before { content: "−"; color: #b3261e; }
+.rtadvies { margin-top: 22px; padding: 28px 32px; background: var(--navy); color: #fff; }
+.rtadvies small { font-size: 14px; opacity: .85; }
+.rtadvies h3 { color: #fff; font-size: 30px; line-height: 1.2; letter-spacing: -.4px; margin: 4px 0 14px; }
+.rtadvies p { margin: 10px 0 0; font-size: 16.5px; line-height: 1.6; }
+@media (max-width: 700px) {
+  .rtadvies { padding: 20px 18px; }
+  .rtadvies h3 { font-size: 24px; }
+}
+.rtvraag { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 26px; min-height: 64px; justify-content: center; }
+.rtvraag button { padding: 14px 32px; font-size: 18px; }
+.rtvraag p { margin: 0; font-size: 16.5px; font-weight: 600; color: var(--navy); }
+.rtdenk { display: flex; gap: 9px; }
+.rtdenk i { width: 13px; height: 13px; border-radius: 50%; background: var(--navy); animation: rtdenk 1s ease-in-out infinite; }
+.rtdenk i:nth-child(2) { animation-delay: .15s; }
+.rtdenk i:nth-child(3) { animation-delay: .3s; }
+@keyframes rtdenk { 0%, 60%, 100% { transform: none; opacity: .35; } 30% { transform: translateY(-9px); opacity: 1; } }
+.rtklaar { animation: rtklaar .4s ease-out; }
+@keyframes rtklaar { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) {
+  .rtdenk i, .rtklaar { animation: none; }
+}
+@media (max-width: 700px) {
+  .rtslot { grid-template-columns: 1fr; }
+  .rtslot .kaart { padding: 18px 16px; }
+}
+.rtrest { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 16px 0; }
+.rtrest[hidden] { display: none; }
+.rtrest .rtuitleg { margin: 0; text-align: center; }
+#rt-koop .rtrest + .rtvelden { margin-top: 16px; }
+#app .rtnaast .som.pstand .tegel .bedrag { font-size: 26px; line-height: 1.2; }
+#rt-loon .tegel.rtpaars { background: linear-gradient(135deg, #5146d8, #7a4fe0); }
+#rt-loon .tegel.rtpaars :is(.label, .bedrag, .klein) { color: #fff; }
+@media (min-width: 1001px) {
+  .rtnaast:not([hidden]) { grid-column: auto; display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 14px; }
+  .rtnaast[hidden] + .rtnaast { grid-column: 1 / -1; display: block; grid-row: auto; }
+  .rtnaast > #rt-uit { display: contents; }
+  .rtnaast[hidden] + .rtnaast > #rt-uit { display: block; }
+  .rtnaast .sectie-kop { margin-bottom: 6px; }
+  .rtnaast .rtuitleg { margin-top: 8px; font-size: 16px; }
+  .rtnaast .som.pstand { display: flex; gap: 14px !important; margin-top: 0 !important; }
+  .rtnaast .som.pstand .tegel { flex: 1 1 0; min-width: 0; box-sizing: border-box; align-content: start; padding-inline: 10px; }
+  #app .rtnaast .som.pstand .tegel .bedrag { font-size: clamp(24px, 2.5vw, 32px); }
+}
+#rt-uit .tegel.ptotaal { background: linear-gradient(135deg, #0a6a45, #0e7d55); }
+#rt-uit .pstand .tegel.ptotaal :is(.label, .bedrag, .klein) { color: #fff; }
+.rtfout { color: #a8102f; font-weight: 600; }
+@media (max-width: 860px) {
+  .secties { grid-template-columns: 1fr; }
+}
+.pstand .bedrag { white-space: nowrap; }
+.pstand .ptotaal .bedrag, .pstand .pdatum .bedrag { font-size: 40px; line-height: 1.2; }
+.pstand .ptotaal .bedrag { color: #0b6b46; }
+.pkleur .tegel { --t1: #5146d8; --t2: #7a4fe0; background: linear-gradient(135deg, var(--t1), var(--t2)); }
+.pkleur .tegel:nth-child(2) { --t1: #a02a94; --t2: #c8327c; }
+.pkleur .tegel:last-child { --t1: #0a5fa8; --t2: #1373b8; }
+.pkleur .tegel.ptotaal { --t1: #0a6a45; --t2: #0e7d55; }
+.pstand.pkleur .tegel :is(.label, .bedrag, .klein) { color: #fff; }
+.pkleur .tegel button, .pkleur .tegel button:hover { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.45); color: #fff; }
+.pstand + .pstand .bedrag { font-size: 25px; }
+.pstand + .pstand .tegel { padding-inline: 10px; }
+@media (min-width: 701px) and (max-width: 1000px) {
+  .pstand + .pstand { display: flex; flex-wrap: wrap; gap: 14px !important; }
+  .pstand + .pstand .tegel { flex: 1 1 30%; box-sizing: border-box; }
+  .pstand + .pstand[style*="--n: 4"] .tegel { flex-basis: 40%; }
+}
+@media (max-width: 1000px) {
+  .pstand + .pstand .bedrag { font-size: 20px; }
+  .pstand .ptotaal .bedrag, .pstand .pdatum .bedrag { font-size: 26px; }
+}
+@media (max-width: 700px) {
+  .som.pstand { gap: 10px !important; }
+  .som.pstand + .som.pstand { margin-top: 10px !important; }
+}
+@media (max-width: 700px) {
+  .tegel .bedrag { font-size: min(30px, calc((100cqi - 40px) * .17)); }
+  .tegel.resultaat .bedrag { font-size: min(44px, calc((100cqi - 40px) * .22)); }
+  .sectie { padding: 18px 16px 20px; }
+  .som { display: flex; flex-direction: column; gap: 10px; }
+  .tegel { display: flex; flex-direction: column; align-items: center; }
+  .op { display: none; }
+}
+@keyframes hoera { from { transform: scale(.3) rotate(-25deg); opacity: 0; } }
+.tegel .rest:has(.geschat) { display: flex; flex-direction: column; align-items: center; align-self: stretch; }
+.rest .geschat { margin-top: auto; }
+.tegel .rest:has(.geschat) { padding-top: 10px; }
+.geschat { padding-top: 10px; border-top: 1px solid var(--rand); }
+.geschat b { display: block; font-size: 22px; font-weight: 700; letter-spacing: -.4px; white-space: nowrap; color: #635bff; }
+.gvak { position: relative; }
+.gsoort { display: flex; justify-content: flex-end; margin: 4px 0 8px; }
+.gsoort .segment { background: #fff; }
+.rtkop { max-width: 1240px; margin: 0 auto; padding: 34px 20px 26px; color: #fff; }
+.rtkop h1 { margin: 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.1; letter-spacing: -.6px; color: #fff; }
+.rtvoet { max-width: 760px; margin: 0 auto; padding: 8px 20px 40px; text-align: center; color: var(--text-secondary); font-size: 14px; }
+.rtkop p { margin: 8px 0 0; font-size: 17px; }
+</style>
+</head>
+<body class="band">
+<div class="rtkop"><h1>Rekentool pensioen</h1><p>Hoeveel moet je elke maand opzij zetten om straks genoeg te hebben?</p></div>
+<main id="app"></main>
+<footer class="rtvoet">Dit is een schatting met de regels en bedragen van 2027, geen financieel advies. Wat je invult blijft in je eigen browser.</footer>
+<script>
+'use strict';
+const MAANDNAMEN = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+const eur0 = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const eur2 = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct0 = new Intl.NumberFormat('nl-NL', { style: 'percent', maximumFractionDigits: 0 });
+const pct1 = new Intl.NumberFormat('nl-NL', { style: 'percent', maximumFractionDigits: 1 });
+const num2 = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 2 });
+const num1 = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 });
+const euro = v => v == null || isNaN(v) ? '–' : eur0.format(v);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const maandLang = m => { const [j, n] = m.split('-'); return `${MAANDNAMEN[+n - 1]} ${j}`; };
+const volgendeMaand = m => { let [j, n] = m.split('-').map(Number); n++; if (n > 12) { n = 1; j++; } return `${j}-${String(n).padStart(2, '0')}`; };
+const vandaag = () => new Date().toLocaleDateString('sv-SE'); // plaatselijke datum; toISOString loopt na middernacht een dag achter
+
+function parseBedrag(s) {
+  s = String(s ?? '').replace(/[€\s]/g, '');
+  if (s === '') return null;
+  // Nederlandse notatie: komma = decimaal, punt = duizendtal ("1.234,56", "10.210").
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const v = Number(s);
+  return isFinite(v) ? v : NaN;
+}
+const invoerBedrag = v => v == null ? '' : num2.format(v).replace(/ /g, '');
+
+function melding(tekst, isFout = false) {
+  const d = document.createElement('div');
+  d.className = 'melding' + (isFout ? ' fout' : '');
+  d.textContent = tekst;
+  document.body.append(d);
+  setTimeout(() => d.remove(), isFout ? 6000 : 2500);
+}
+
+function niceSchaal(max, min = 0, stappen = 5) {
+  const bereik = max - min || 1;
+  const ruw = bereik / stappen;
+  const mag = 10 ** Math.floor(Math.log10(ruw));
+  const stap = [1, 2, 2.5, 5, 10].map(f => f * mag).find(s => s >= ruw);
+  const lo = Math.floor(min / stap) * stap, hi = Math.ceil(max / stap) * stap;
+  const ticks = []; for (let v = lo; v <= hi + stap / 2; v += stap) ticks.push(v);
+  return { lo, hi, ticks };
+}
+const kort = v => Math.abs(v) >= 1e6 ? `€ ${num2.format(v / 1e6)} mln` : Math.abs(v) >= 1e3 ? `€ ${num1.format(v / 1e3)}k` : `€ ${Math.round(v)}`;
+
+let grafiekSoort = localStorage.getItem('grafieksoort') === 'totaal' ? 'totaal' : 'gestapeld'; // keuze voor alle gestapelde grafieken: lagen of één lijn
+function grafiek(el, opties) {
+  const { labels, series, hoogte = 300, totaalLabel = null, prognoseVanaf = null, merk = [], stippen = [], lijnnamen = false } = opties;
+  // alleenTotaal: altijd één lijn, zonder keuzeknoppen; de verdeling staat dan alleen in het tipvak
+  const alleenTotaal = !!opties.alleenTotaal, kiesbaar = !!opties.gestapeld && !alleenTotaal && series.length > 1;
+  const gestapeld = !!opties.gestapeld && !alleenTotaal && !(kiesbaar && grafiekSoort === 'totaal');
+  const som = labels.map((_, i) => series.reduce((t, s) => t + (s.waarden[i] || 0), 0));
+  const enkel = !!opties.gestapeld && !gestapeld; // één lijn met het totaal
+  const B = el.clientWidth || 800, H = hoogte, ml = 62, mr = 12, mt = 10, mb = 26;
+  const w = B - ml - mr, h = H - mt - mb, n = labels.length;
+  if (n === 0) { el.innerHTML = '<div class="leeg">Geen gegevens</div>'; return; }
+  const x = i => ml + (n === 1 ? w / 2 : (i / (n - 1)) * w);
+  // gestapelde basis
+  const lagen = [];
+  let basis = new Array(n).fill(0);
+  for (const s of enkel ? [{ naam: 'Totaal', kleur: '#635bff', waarden: som }] : series) {
+    const top = s.waarden.map((v, i) => gestapeld ? basis[i] + (v || 0) : v);
+    lagen.push({ ...s, onder: basis, top });
+    if (gestapeld) basis = top;
+  }
+  const alle = lagen.flatMap(l => l.top.filter(v => v != null));
+  const mn = Math.min(0, ...alle), mx = Math.max(...alle, 1);
+  const sc = niceSchaal(mx, mn);
+  const y = v => mt + h - ((v - sc.lo) / (sc.hi - sc.lo)) * h;
+  let svg = `<svg viewBox="0 0 ${B} ${H}" style="height:auto" role="img" aria-label="Grafiek">`;
+  for (const t of sc.ticks) svg += `<line x1="${ml}" x2="${B - mr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${ml - 8}" y="${y(t) + 4}" text-anchor="end">${kort(t)}</text>`;
+  // x-as: jaren (of maanden bij korte reeks)
+  const jaarTicks = n > 30;
+  let laatsteX = -1e9;
+  labels.forEach((m, i) => {
+    const [j, mnd] = m.split('-');
+    const toon = jaarTicks ? mnd === '01' : true;
+    if (!toon || x(i) - laatsteX < 44) return;
+    laatsteX = x(i);
+    svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${jaarTicks ? j : MAANDNAMEN[+mnd - 1] + (mnd === '01' ? ' ' + j.slice(2) : '')}</text>`;
+  });
+  const pad = (arr) => arr.map((v, i) => v == null ? null : [x(i), y(v)]);
+  const lijn = pts => { let d = '', pen = false; for (const p of pts) { if (!p) { pen = false; continue; } d += (pen ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1); pen = true; } return d; };
+  if (gestapeld) {
+    for (const l of lagen) {
+      const boven = pad(l.top), onder = pad(l.onder);
+      let d = 'M' + boven.map(p => p.join(',')).join('L') + 'L' + onder.slice().reverse().map(p => p.join(',')).join('L') + 'Z';
+      svg += `<path d="${d}" fill="${l.kleur}" fill-opacity="0.85"/>`;
+      svg += `<path d="${lijn(boven)}" fill="none" stroke="var(--surface-1)" stroke-width="2"/>`;
+    }
+  } else {
+    lagen.forEach((l, k) => {
+      // vullen: expliciet gevraagd, of automatisch als er maar één doorgetrokken lijn is
+      if (l.vulling ?? (!l.streep && lagen.filter(x => !x.streep).length === 1)) {
+        // zachte vlakvulling onder de lijn (alleen voor een reeks zonder gaten)
+        const pts = pad(l.top).filter(Boolean), gid = `vulling-${el.id}-${k}`;
+        if (pts.length > 1) svg += `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${l.kleur};stop-opacity:.38"/><stop offset="1" style="stop-color:${l.kleur};stop-opacity:0"/></linearGradient></defs>`
+          + `<path d="M${pts[0][0]},${y(sc.lo)}L${pts.map(p => p.join(',')).join('L')}L${pts[pts.length - 1][0]},${y(sc.lo)}Z" fill="url(#${gid})"/>`;
+      }
+      svg += `<path d="${lijn(pad(l.top))}" fill="none" stroke="${l.kleur}" stroke-width="2.5" ${l.streep ? 'stroke-dasharray="5 4"' : ''} stroke-linejoin="round"/>`;
+    });
+  }
+  if (prognoseVanaf != null && prognoseVanaf < n - 1) {
+    const px = x(prognoseVanaf);
+    if (gestapeld) svg += `<rect class="waas" x="${px}" y="${mt}" width="${ml + w - px}" height="${h}" fill="var(--surface-1)" fill-opacity=".5"/>`;
+    svg += `<line x1="${px}" x2="${px}" y1="${mt}" y2="${mt + h}" stroke="var(--text-secondary)" stroke-dasharray="3 4"/><text x="${px + 6}" y="${mt + 12}">prognose</text>`;
+  }
+  if (lijnnamen && !gestapeld && n > 1) for (const l of lagen) {
+    // rechts tegen het eind van de lijn; met prognose verder naar links, waar de lijnen ruimte laten
+    const laatste = l.top.findLastIndex(v => v != null); if (laatste < 0) continue;
+    const eind = prognoseVanaf != null && laatste === n - 1 ? Math.round(prognoseVanaf + (n - 1 - prognoseVanaf) * .72) : laatste;
+    const breed = l.naam.length * 7, ys = l.top.flatMap((v, i) => v != null && i <= eind && x(i) >= x(eind) - breed ? [y(v)] : []);
+    svg += `<text x="${x(eind) - 4}" y="${l.naamOnder ? Math.max(...ys) + 16 : Math.min(...ys) - 7}" text-anchor="end" style="font-weight:700;fill:${l.kleur};paint-order:stroke;stroke:rgba(255,255,255,.75);stroke-width:3px;stroke-linejoin:round">${esc(l.naam)}</text>`;
+  }
+  merk.forEach((k, rij) => { if (k.i >= 0 && k.i < n) svg += `<line x1="${x(k.i)}" x2="${x(k.i)}" y1="${mt + 20 + rij * 17}" y2="${mt + h}" stroke="var(--navy)" stroke-width="1.5"/><text x="${x(k.i) - 6}" y="${mt + 30 + rij * 17}" text-anchor="end" style="font-weight:700;fill:var(--navy)">${esc(k.tekst)}</text>`; });
+  const bezet = []; // plek van de teksten, zodat ze niet over elkaar vallen
+  for (const p of stippen) if (p.i >= 0 && p.i < n) {
+    const px = x(p.i), py = y(som[p.i]), breed = p.tekst.length * 7.6;
+    // tekst rechts van de stip; past dat niet, dan schuift hij naar links en omhoog, tot boven de lijn
+    const tx = Math.max(ml, Math.min(px + 11, B - mr - breed));
+    let ty = Math.min(py, ...som.flatMap((v, i) => x(i) >= tx && x(i) <= tx + breed ? [y(v)] : [])) - (tx < px + 11 ? 12 : 5);
+    while (bezet.some(b => Math.abs(b.y - ty) < 15 && tx < b.x + b.breed && b.x < tx + breed)) ty -= 16;
+    ty = Math.max(11, ty); bezet.push({ x: tx, y: ty, breed });
+    svg += `<line x1="${px}" x2="${px}" y1="${Math.min(py, ty + 6)}" y2="${mt + h}" stroke="var(--navy)" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="${px}" cy="${py}" r="6" fill="var(--navy)" stroke="#fff" stroke-width="2.5"/>`
+      + `<text x="${tx}" y="${ty}" style="font-size:12.5px;font-weight:700;fill:var(--navy);paint-order:stroke;stroke:rgba(255,255,255,.75);stroke-width:3px;stroke-linejoin:round">${esc(p.tekst)}</text>`;
+  }
+  svg += `<line class="kruis" x1="0" x2="0" y1="${mt}" y2="${mt + h}" stroke="var(--text-secondary)" stroke-width="1" visibility="hidden"/>`;
+  svg += `<g class="punten"></g><rect x="${ml}" y="${mt}" width="${w}" height="${h}" fill="transparent"/></svg>`;
+  const keuze = kiesbaar ? `<div class="gsoort"><div class="segment">${[['gestapeld', 'Gestapeld'], ['totaal', 'Totaal']].map(([k, l]) => `<button type="button" data-gsoort="${k}" class="${k === grafiekSoort ? 'aan' : ''}" aria-pressed="${k === grafiekSoort}">${l}</button>`).join('')}</div></div>` : '';
+  el.innerHTML = `${keuze}<div class="gvak">${svg}<div class="tip"></div></div>`;
+  el.querySelectorAll('[data-gsoort]').forEach(b => b.onclick = () => {
+    grafiekSoort = b.dataset.gsoort;
+    localStorage.setItem('grafieksoort', grafiekSoort);
+    grafiek(el, opties);
+  });
+  const tip = el.querySelector('.tip'), kruis = el.querySelector('.kruis'), punten = el.querySelector('.punten');
+  const vlak = el.querySelector('rect:not(.waas)');
+  const toon = (ev) => {
+    const r = el.querySelector('svg').getBoundingClientRect();
+    const px = (ev.clientX - r.left) * (B / r.width);
+    const i = Math.max(0, Math.min(n - 1, Math.round(((px - ml) / w) * (n - 1))));
+    kruis.setAttribute('x1', x(i)); kruis.setAttribute('x2', x(i)); kruis.setAttribute('visibility', 'visible');
+    punten.innerHTML = lagen.filter(l => l.top[i] != null).map(l => `<circle cx="${x(i)}" cy="${y(l.top[i])}" r="4" fill="${l.kleur}" stroke="var(--surface-1)" stroke-width="2"/>`).join('');
+    let rijen = (enkel ? series : lagen).slice().reverse().filter(l => prognoseVanaf == null || l.waarden[i] != null).map(l => `<tr><td><span class="stip" style="background:${l.kleur}"></span>${esc(l.naam)}</td><td>${euro(l.waarden[i])}</td></tr>`).join('');
+    if (opties.gestapeld && totaalLabel) rijen += `<tr><td><b>${esc(totaalLabel)}</b></td><td><b>${euro(som[i])}</b></td></tr>`;
+    tip.innerHTML = `<b>${maandLang(labels[i])}${prognoseVanaf != null && i > prognoseVanaf ? ' · prognose' : ''}</b><table>${rijen}</table>`;
+    tip.style.display = 'block';
+    const bw = el.querySelector('svg').clientWidth; // CSS-px, ongevoelig voor zoom
+    const tx = x(i) * (bw / B);
+    const links = tx + 14 + tip.offsetWidth > bw ? tx - tip.offsetWidth - 14 : tx + 14;
+    tip.style.left = Math.max(0, Math.min(links, bw - tip.offsetWidth)) + 'px'; // op een smal scherm altijd binnen beeld
+    tip.style.top = '8px';
+  };
+  vlak.addEventListener('pointermove', toon);
+  vlak.addEventListener('pointerdown', toon);
+  vlak.addEventListener('pointerleave', () => { tip.style.display = 'none'; kruis.setAttribute('visibility', 'hidden'); punten.innerHTML = ''; });
+}
+
+const app = document.getElementById('app');
+
+const SPECTRUM = [['#a960ee', '#d55fd0'], ['#e05ab8', '#ff4d6d'], ['#ff4d4d', '#ff7a45'], ['#ff8a3d', '#ffb347'],
+  ['#ffc04d', '#ffd966'], ['#b9e3a0', '#90e0ff'], ['#7fd3ff', '#7aa2ff'], ['#8f8cff', '#a960ee']];
+const ICOON = {
+  beleggingen: '<path d="m3 17 6-6 4 4 8-8M14 7h7v7"/>',
+  bedrijf: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+  middelen: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>',
+  pensioen: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  onroerend: '<path d="m3 11 9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>',
+};
+const icoon = k => `<div class="icoon"><svg viewBox="0 0 24 24" aria-hidden="true">${ICOON[k] || ''}</svg></div>`;
+const datumNL = d => d ? new Date(d + 'T12:00').toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const BOX1 = { grens: [39337, 80819], tarief: [.3584, .3802, .495], tariefAow: [.1794, .3802, .495], korting: 3164, kortingVanaf: 30910, kortingAf: .0634 };
+const box1 = (ink, aow) => { const [a, b] = BOX1.grens, t = aow ? BOX1.tariefAow : BOX1.tarief; return Math.min(ink, a) * t[0] + Math.max(0, Math.min(ink, b) - a) * t[1] + Math.max(0, ink - b) * t[2]; };
+function loonNetto(bruto, aow) {
+  if (aow > 0) return bruto - (box1(aow + bruto, true) - box1(aow, true));
+  const korting = Math.max(0, BOX1.korting - Math.max(0, bruto - BOX1.kortingVanaf) * BOX1.kortingAf);
+  return bruto - Math.max(0, box1(bruto, false) - korting);
+}
+const duizend = v => euro(Math.round(v / 1000) * 1000);
+const plusMaanden = (m, n) => { const [j, k] = m.split('-').map(Number), t = j * 12 + k - 1 + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+
+// ---------- rekentool: hoeveel moet iemand per maand beleggen voor een pensioen ----------
+// De invulling blijft alleen in deze browser staan.
+const RT_AOW = 1612.57; // alleenstaande, netto per maand met loonheffingskorting (SVB, 1 jan 2027)
+const RT_BOX3 = { tarief: .36, vrij: 60280 }; // 2027, Belastingdienst
+// Kosten per maand tot het pensioen: [sleutel, naam, richtbedrag]. Richtbedragen voor één persoon met een modaal inkomen:
+// wonen t/m abonnementen, kleding, uitgaan en vakantie naar vastelast.nl (okt 2026), boodschappen naar het Nibud, auto is de onderkant van wat het Nibud noemt; onderhoud en overig zijn geschat.
+const RT_KOSTGROEPEN = [
+  ['Vaste lasten', [['wonen', 'Huur', 800], ['eten', 'Boodschappen', 350], ['verzekering', 'Verzekeringen', 190], ['energie', 'Energie en water', 150], ['heffing', 'Heffingen', 35],
+    ['auto', 'Auto', 350], ['onderhoud', 'Huis en onderhoud', 50], ['kind', 'Kinderen', 0], ['lening', 'Leningen', 0]]],
+  ['Vrije tijd', [['abonnement', 'Abonnementen', 100], ['hobby', 'Sport en hobby', 50], ['uitgaan', 'Uitgaan', 75], ['vakantie', 'Vakantie', 100], ['kleding', 'Kleding', 75], ['overig', 'Overig', 100]]],
+].map(([titel, posten]) => [titel, posten.map(([k, ...x]) => ['k_' + k, ...x])]);
+const RT_KOSTEN = RT_KOSTGROEPEN.flatMap(g => g[1]);
+// Zakelijke kosten per maand van een zelfstandige, zonder btw; de bedragen zijn eigen schattingen. De AOV telt hier mee als zakelijke kost (officieel is die privé aftrekbaar, dat scheelt weinig).
+const RT_ZAKELIJK = [['z_aov', 'AOV (verzekering bij ziekte)', 250], ['z_boek', 'Boekhouder', 100], ['z_verz', 'Zakelijke verzekeringen', 50], ['z_ict', 'Telefoon en software', 75], ['z_kantoor', 'Kantoor of werkplek', 0], ['z_reis', 'Zakelijke reiskosten', 0], ['z_overig', 'Overig', 50]];
+const RT_BEGIN = { werk: 'dienst', nu: 35, pensioen: 67, eind: 90, aowleeftijd: 67, rendement: 6, rendementna: 3, kosten: .5, inflatie: 2.5, koop: 'verkopen', w_over: 200000, w_nu: 1000, w_jaar: 15, w_onderhoud: null, w_ozb: null, w_rest: 0, w_rente: 4, w_restkeuze: 'lening', w_inleg: null, w_waarde: null, w_groei: 3.5, e_omzet: null, e_loon: null, w_huur: 1200, ...Object.fromEntries([...RT_KOSTEN, ...RT_ZAKELIJK].map(([k, , bedrag]) => [k, bedrag])) };
+// veld: [sleutel, naam, stap van de knoppen, voor, achter, uitleg]
+const RT_BLOKKEN = [
+  ['Leeftijd', 'pensioen', [['nu', 'Leeftijd nu', 1, '', 'jaar', ''], ['pensioen', 'Met pensioen op', 1, '', 'jaar', ''], ['eind', 'Geld moet reiken tot', 1, '', 'jaar', '']]],
+  ['Aannames', 'beleggingen', [['rendement', 'Rendement tot pensioen', .5, '', '%', ''], ['rendementna', 'Rendement daarna', .5, '', '%', ''], ['kosten', 'Kosten belegging', .1, '', '%', ''], ['inflatie', 'Inflatie', .1, '', '%', ''], ['aowleeftijd', 'AOW-leeftijd', 1, '', 'jaar', '']]],
+];
+// w_inleg telt alleen bij verkopen en is dan de eerste inleg; null = nog niet ingevuld, dan de hele overwaarde.
+const rtInlegHuis = v => v.w_inleg ?? v.w_over;
+// Waardestijging: CBS-tabel 85792NED (prijsindex bestaande koopwoningen, landsdeel Noord), t/m 3e kwartaal 2026, gemiddeld per jaar:
+// 5 jaar 6,8% · 10 jaar 8,2% · 15 jaar 5,0% · 20 jaar 3,55% (met de crisis: 20% daling, pas in 2019 weer op het oude peil) · 25 jaar 4,0% · 30 jaar 5,3%.
+// Uitgangspunt is 20 jaar; de marge van 1,5 punt loopt van iets onder de inflatie tot het gemiddelde over 15 jaar.
+const RT_ERFENIS = 85; // leeftijd waarop we laten zien wat iemand nalaat
+const RT_GROEIMARGE = 1.5, RT_HYPRENTE = 3.5;
+const rtHuisWaarde = v => v.w_waarde ?? v.w_over + (v.w_jaar === 0 ? 0 : 150000);
+// Woonlasten zonder hypotheek, per maand in geld van nu; null = nog niet ingevuld, dan een schatting uit de waarde van het huis: onderhoud 1% per jaar (vuistregel Nibud), OZB 0,0871% (gemiddeld tarief woningen 2026, COELO).
+const RT_ONDERHOUD = 1, RT_OZB = .0871;
+const rtSchat = (v, pct) => Math.round(rtHuisWaarde(v) * pct / 1200);
+const rtOnderhoud = v => v.w_onderhoud ?? rtSchat(v, RT_ONDERHOUD), rtOzb = v => v.w_ozb ?? rtSchat(v, RT_OZB);
+/** Geschatte overwaarde over zoveel jaar, in euro's van dan: waarde met de groei erbij, min wat er nog van de hypotheek over is (annuïteit die na w_jaar op nul staat, plus het aflossingsvrije deel; dat blijft bij opnieuw lenen altijd staan). */
+function rtOverwaarde(v, jaar, groei = v.w_groei) {
+  const q = 1 + RT_HYPRENTE / 100, W = rtHuisWaarde(v), rest = jaar >= v.w_jaar ? 0 : (q ** v.w_jaar - q ** jaar) / (q ** v.w_jaar - 1);
+  const vrij = rtVrij(v);
+  return W * (1 + groei / 100) ** jaar - (W - v.w_over - vrij) * rest - (jaar < v.w_jaar || v.w_restkeuze === 'lening' ? vrij : 0);
+}
+/** Het aflossingsvrije deel van de hypotheek, in euro's zoals het in het contract staat; telt niet als de hypotheek al is afgelost. */
+const rtVrij = v => v.w_jaar === 0 ? 0 : v.w_rest;
+/**
+ * Woonlasten bij houden, in geld van nu, met het aflossingsvrije deel erin. In één keer aflossen: tot de einddatum elke maand opzijzetten (stijgt mee met de inflatie, voorzichtig belegd
+ * tegen het rendement van na het pensioen). Opnieuw lenen: weer aflossingsvrij, dus vanaf de einddatum alleen rente, die in geld van nu gelijk blijft (iets te voorzichtig).
+ * spaar en rente zijn de bedragen van beide keuzes; gespaard(i) = wat er in maand i opzij staat, in euro's van dan.
+ */
+function rtHuisLasten(v) {
+  const m = Math.round(v.w_jaar * 12), vrij = rtVrij(v), f = i => (1 + v.inflatie / 100) ** (i / 12), per = (1 + (v.rendementna - v.kosten) / 100) ** (1 / 12), lening = v.w_restkeuze === 'lening';
+  const som = tot => { let x = 0; for (let i = 1; i <= tot; i++) x = x * per + f(i); return x; };
+  const spaar = vrij ? Math.round(vrij / som(m)) : 0, rente = vrij ? Math.round(vrij * v.w_rente / 1200 / f(m)) : 0;
+  return { vrij, lening, spaar, rente, nu: v.w_nu + (lening ? 0 : spaar), later: rtOnderhoud(v) + rtOzb(v) + (lening ? rente : 0), gespaard: i => lening || !vrij || i >= m ? 0 : spaar * som(i) };
+}
+// Koophuis: bewust weinig getallen, [kopje, rijen velden]. Alles staat altijd in beeld; de schakelaar boven de uitkomst kiest waarmee gerekend wordt. Alles in geld van nu.
+const RT_KOOP = [
+  ['Het huis', [['w_waarde', 'Waarde van het huis nu', 5000, '€', '', '<span id="rt-schuld"></span>'], ['w_over', 'Overwaarde', 5000, '€', '', 'wat overblijft na hypotheek en verkoopkosten'], ['w_groei', 'Waardestijging per jaar', .5, '', '%', 'min = elk jaar zoveel daling; Noord-Nederland: gemiddeld 3,5% over de laatste 20 jaar (CBS)']]],
+  ['Als je het huis houdt', [['w_nu', 'Woonlasten nu', 50, '€', '', 'netto: hypotheek, onderhoud, OZB'], ['w_jaar', 'Hypotheek afgelost over', 1, '', 'jaar', '<span id="rt-aflos"></span>']],
+    [['w_rest', 'Aflossingsvrij deel', 5000, '€', '', 'staat aan het eind nog open; 0 = alles wordt afgelost'], ['w_rente', 'Rente als je opnieuw leent', .1, '', '%', 'telt alleen mee bij een aflossingsvrij deel; reken zonder renteaftrek']],
+    [['w_onderhoud', 'Onderhoud per maand', 25, '€', '', '<span id="rt-schatonderhoud"></span>'], ['w_ozb', 'OZB per maand', 5, '€', '', '<span id="rt-schatozb"></span>']]],
+  ['Als je het huis verkoopt', [['w_huur', 'Huur na verkoop', 50, '€', '', 'per maand, voor een woning die bij je past'], ['w_inleg', 'Overwaarde naar je pensioen', 5000, '€', '', '<span id="rt-houdt"></span>']]],
+];
+/**
+ * Maakt van de invoer met een koophuis een gewone som: wonen komt bij de kosten nu. Na het pensioen is hetzelfde nodig als nu (alle kosten uit Gewenst inkomen), met de woonlasten van dan;
+ * (wonenExtra = wat wonen tot en met maand wonenTot meer kost, zolang de hypotheek nog loopt) en bij verkopen is het gekozen deel van de overwaarde de eerste inleg, anders is die er niet. De rest van de rekentool weet niet van het huis.
+ */
+function rtScenario(v, koop = v.koop) {
+  const weg = koop === 'verkopen', L = rtHuisLasten(v), later = weg ? v.w_huur : L.later, tot = weg ? 0 : Math.round(v.w_jaar * 12); // tot = NaN als het aantal jaren leeg is, dan geeft rtFout een melding
+  return { ...v, koop, k_wonen: weg ? v.w_huur : tot > 0 ? L.nu : tot === 0 ? L.later : NaN, wonenTot: tot, wonenExtra: weg ? 0 : L.nu - L.later, wonenLater: later, inkomen: RT_KOSTEN.reduce((som, [k]) => k === 'k_wonen' ? som : som + v[k], 0) + later, start: weg ? rtInlegHuis(v) : 0 };
+}
+/** Inkomen dat na het pensioen in maand i nodig is, in geld van nu; hoger zolang de hypotheek nog loopt. */
+const rtNodig = (v, i) => v.inkomen + (i <= (v.wonenTot || 0) ? v.wonenExtra : 0);
+// Wat iemand kan verdienen; mag leeg blijven, dan noemt het advies alleen de grens.
+const RT_VERDIEN = [['e_omzet', 'Omzet als zelfstandige', 100, '€', '', 'per maand zonder btw, wat je gemiddeld haalt'], ['e_loon', 'Bruto loon in loondienst', 100, '€', '', 'per maand zonder vakantiegeld, wat je kunt krijgen']];
+/**
+ * Huis verkopen of houden: wat heb je op de pensioendatum extra, naast een pensioen dat tot de eindleeftijd reikt? In geld van nu.
+ * Houden = de geschatte overwaarde, en wat er opzij staat om het aflossingsvrije deel af te lossen. Verkopen = wat dat per maand scheelt (wonen en beleggen), belegd tot de pensioendatum, plus de buffer (het deel van de overwaarde dat je zelf houdt), die alleen meegroeit met de inflatie.
+ */
+function rtHuisAdvies(v, V, H, groei = v.w_groei) {
+  const per = p => (1 + (p - v.kosten) / 100) ** (1 / 12), op = per(v.rendement), na = per(v.rendementna), n = V.n, m = Math.round(v.w_jaar * 12), L = rtHuisLasten(v);
+  let pot = 0; // de buffer zit hier niet in: die groeit alleen mee met de inflatie, dus blijft in geld van nu gelijk
+  for (let i = 1; i <= n; i++) pot = pot * op + ((i <= m ? L.nu : L.later) - v.w_huur) * V.f(i) + (i > V.s ? H.inleg - V.inleg : 0);
+  return { houden: (rtOverwaarde(v, n / 12, groei) + L.gespaard(n)) / V.f(n), verkopen: v.w_over - rtInlegHuis(v) + (pot + (V.over - H.over) / na ** (V.tot - n)) / V.f(n) };
+}
+/** Wat er per maand overblijft na leven, wonen en beleggen, bij deze omzet of dit loon. */
+function rtOverZzp(w, omzet) { const winst = (omzet - RT_ZAKELIJK.reduce((som, [k]) => som + w[k], 0)) * 12; return rtNettoZzp(winst) / 12 - RT_KOSTEN.reduce((som, [k]) => som + w[k], 0) - rtReken(w).inleg; }
+function rtOverDienst(w, loon) { const jaar = loon * 12.96; return rtNetto(jaar - rtGrondslag(jaar) * RT_WERK.eigen / 100) / 12 - RT_KOSTEN.reduce((som, [k]) => som + w[k], 0) - rtReken(w, rtWerkpensioen(w, jaar)).inleg; }
+/** De huur waarbij verkopen per maand evenveel kost als houden (kosten, wonen en beleggen samen); null = buiten bereik. */
+function rtGelijkeHuur(v, doel) {
+  const kost = huur => { const P = rtPlan(rtScenario({ ...v, w_huur: huur }, 'verkopen')); return P.leven + P.inleg; };
+  let a = 0, b = 5000; if (kost(a) > doel || kost(b) < doel) return null;
+  for (let i = 0; i < 11; i++) { const m = (a + b) / 2; if (kost(m) < doel) a = m; else b = m; }
+  return Math.round(b / 10) * 10;
+}
+/** De huur waaronder verkopen beter wordt dan houden, bij deze huizenprijzen; null = nooit. */
+function rtOmslagHuur(v, H) {
+  const beter = huur => { const w = { ...v, w_huur: huur }, A = rtHuisAdvies(w, rtPlan(rtScenario(w, 'verkopen')), H); return A.verkopen > A.houden; };
+  let a = 0, b = v.w_huur; if (!beter(a)) return null;
+  for (let i = 0; i < 10; i++) { const m = (a + b) / 2; if (beter(m)) a = m; else b = m; }
+  return Math.floor(a / 10) * 10 || null;
+}
+const RT_VELDEN = [...RT_BLOKKEN.flatMap(b => b[2]), ...RT_KOSTEN, ...RT_ZAKELIJK, ['w_inleg'], ['inkomen'], ['start']]; // de laatste twee komen uit rtScenario
+
+// Spreiding van de eerste inleg: [tot en met dit bedrag, aantal maandelijkse termijnen]. Langer dan een jaar niet: geld dat wacht, rendeert niet.
+const RT_SPREIDING = [[5000, 1], [25000, 3], [75000, 6], [Infinity, 12]];
+/** Termijnen van de eerste inleg: op honderdtallen naar boven afgerond, de laatste is de rest. */
+function rtTermijnen(bedrag, max) {
+  const k = Math.min(max, RT_SPREIDING.find(([tot]) => bedrag <= tot)[1]), per = k > 1 ? Math.ceil(bedrag / k / 100) * 100 : bedrag;
+  return bedrag > 0 ? Array.from({ length: k }, (_, i) => i < k - 1 ? per : bedrag - per * (k - 1)) : [];
+}
+const rtMaandNr = d => +d.slice(0, 4) * 12 + +d.slice(5, 7);
+const rtWacht = v => rtMaandNr(v.startdatum) - rtMaandNr(vandaag()); // maanden tot de startdatum
+/** De startdatum, k maanden later; in een kortere maand de laatste dag. */
+const rtDatum = (v, k) => { const m = plusMaanden(v.startdatum.slice(0, 7), k), [j, n] = m.split('-').map(Number); return `${m}-${String(Math.min(+v.startdatum.slice(8), new Date(j, n, 0).getDate())).padStart(2, '0')}`; };
+
+/**
+ * Zoekt de maandinleg waarmee de pot op de eindleeftijd precies leeg is. Alles gaat per maand; inkomen en AOW zijn in geld van nu en stijgen mee.
+ * De eerste inleg gaat in termijnen en de maandinleg loopt daar vanaf de startdatum naast, tot de maand voor het pensioen. Geld dat nog op een termijn wacht, levert niets op.
+ * Uitgangspunt is een gewone beleggingsrekening (elk jaar box 3 over het rendement boven de vrijstelling, bij benadering), een vaste inleg en de AOW van een alleenstaande.
+ */
+function rtReken(v, pens = null) {
+  const n = Math.round((v.pensioen - v.nu) * 12), tot = Math.round((v.eind - v.nu) * 12), f = i => (1 + v.inflatie / 100) ** (i / 12);
+  const per = p => (1 + (p - v.kosten) / 100) ** (1 / 12) - 1, op = per(v.rendement), na = per(v.rendementna), aowMaand = Math.round((v.aowleeftijd - v.nu) * 12);
+  const pensioen = aow => !pens ? 0 : aow ? pens.aow : pens.voor; // netto uit het werkpensioen, in geld van nu
+  const nettoUit = (aow, i = Infinity) => Math.max(0, rtNodig(v, i) - (aow ? RT_AOW : 0) - (pens && i > pens.vanaf ? pensioen(aow) : 0));
+  const F = Array.from({ length: tot + 1 }, (_, i) => f(i));
+  const s = rtWacht(v), termijnen = v.ineens ? [v.start] : rtTermijnen(v.start, n - s);
+  const loop = (inleg, bewaar) => {
+    let pot = s === 0 ? (termijnen[0] || 0) + inleg : 0;
+    bewaar?.(0, pot);
+    for (let i = 1; i <= tot; i++) {
+      const groei = pot * (i <= n ? op : na), box3 = pot > 0 && groei > 0 ? groei * RT_BOX3.tarief * Math.max(0, 1 - RT_BOX3.vrij * F[i] / pot) : 0;
+      pot += groei - box3;
+      if (i < n) { if (i >= s) { pot += inleg + (termijnen[i - s] || 0); } } else if (i > n) pot -= nettoUit(i > aowMaand, i) * F[i];
+      if (pot < 0 && !bewaar) return { pot };
+      bewaar?.(i, Math.max(0, pot));
+    }
+    return { pot };
+  };
+  let lo = 0, hi = 0;
+  if (loop(0).pot < 0) { hi = 100; while (loop(hi).pot < 0 && hi < 1e8) hi *= 2; for (let k = 0; k < 36; k++) { const m = (lo + hi) / 2; if (loop(m).pot < 0) lo = m; else hi = m; } }
+  const reeks = [], uit = loop(hi, (i, pot) => reeks.push(pot));
+  return { inleg: hi, reeks, termijnen, s, n, tot, f, over: uit.pot, nettoNa: nettoUit(true, Math.max(n, aowMaand) + 1), nettoStart: nettoUit(n >= aowMaand, n + 1), aowNu: n >= aowMaand };
+}
+// Pensioen via het werk. Franchise 2027: AOW van een gehuwde per jaar, gedeeld door 0,75. Van de premie gaat naar schatting 10% naar kosten en verzekeringen (nabestaanden, arbeidsongeschiktheid).
+// Vaste aannames: premie = pensioenpremie samen in % van het loon boven de franchise, eigen = het deel daarvan dat de werknemer zelf betaalt.
+// aow = bruto AOW van een alleenstaande per jaar in 2027 met vakantiegeld; eerder = zoveel jaar voor de AOW kan het pensioen op zijn vroegst ingaan.
+const RT_WERK = { premie: 25, eigen: 8, franchise: 19892, inPot: .9, aow: 21715, eerder: 10, maxLoon: 137800 };
+const rtGrondslag = bruto => Math.max(0, Math.min(bruto, RT_WERK.maxLoon) - RT_WERK.franchise);
+/** Het werkpensioen bij dit brutoloon per jaar (in geld van nu; loon en premie stijgen mee met de inflatie): van de startdatum tot het pensioen opgebouwd, tot de eindleeftijd uitgekeerd. */
+function rtWerkpensioen(v, bruto) {
+  const n = Math.round((v.pensioen - v.nu) * 12), tot = Math.round((v.eind - v.nu) * 12), aowMaand = Math.round((v.aowleeftijd - v.nu) * 12), s = rtWacht(v);
+  const reeel = p => ((1 + (p - v.kosten) / 100) / (1 + v.inflatie / 100)) ** (1 / 12), op = reeel(v.rendement), na = reeel(v.rendementna);
+  const inleg = rtGrondslag(bruto) * RT_WERK.premie / 100 * RT_WERK.inPot / 12, vanaf = Math.min(tot, Math.max(n, aowMaand - RT_WERK.eerder * 12));
+  let pot = 0, factor = 0;
+  for (let i = 0; i <= vanaf; i++) pot = pot * (i <= n ? op : na) + (i >= s && i < n ? inleg : 0);
+  for (let i = 1; i <= tot - vanaf; i++) factor += na ** -i;
+  const jaar = factor > 0 ? pot / factor * 12 : 0;
+  return { vanaf, pot, bruto: jaar / 12, aow: loonNetto(jaar, RT_WERK.aow) / 12, voor: loonNetto(jaar, 0) / 12 };
+}
+/**
+ * De hele som: inleg, kosten en het inkomen dat daarvoor nodig is. In loondienst hangt alles aan elkaar: meer loon geeft meer pensioen, dus minder zelf inleggen,
+ * dus minder loon nodig. Daarom een paar rondes tot het bedrag niet meer verandert.
+ */
+function rtPlan(v) {
+  const leven = RT_KOSTEN.reduce((som, [k]) => som + v[k], 0);
+  if (v.werk !== 'dienst') { const R = rtReken(v); return { ...R, leven, bruto: rtTerug(rtNettoZzp, (leven + R.inleg) * 12) }; }
+  const netto = bruto => rtNetto(bruto - rtGrondslag(bruto) * RT_WERK.eigen / 100);
+  let bruto = rtTerug(netto, leven * 12), R, pens;
+  for (let k = 0; k < 25; k++) {
+    pens = rtWerkpensioen(v, bruto); R = rtReken(v, pens);
+    const nieuw = rtTerug(netto, (leven + R.inleg) * 12), verschil = nieuw - bruto;
+    if (Math.abs(verschil) < 1) break;
+    bruto += verschil / 2;
+  }
+  return { ...R, leven, bruto, pens };
+}
+const rtFout = v => v.koop === 'verkopen' && rtInlegHuis(v) > v.w_over ? 'De inleg uit de overwaarde kan niet hoger zijn dan de overwaarde.'
+  : v.koop === 'houden' && !(rtHuisWaarde(v) >= v.w_over) ? 'De waarde van het huis moet minstens zo hoog zijn als de overwaarde.' : v.koop === 'houden' && rtVrij(v) > rtHuisWaarde(v) - v.w_over ? 'Het aflossingsvrije deel kan niet hoger zijn dan de hypotheek (waarde van het huis min overwaarde).' : v.koop === 'houden' && rtVrij(v) > 0 && !(v.w_rente >= 0 && v.w_rente <= 20) ? 'Kies een rente van 0 tot 20%.' : v.koop === 'houden' && !(v.w_groei >= -20 && v.w_groei <= 20) ? 'Kies een waardestijging van -20 tot 20%.' : RT_VELDEN.some(([k]) => !(v[k] >= 0)) ? 'Vul overal een getal van 0 of hoger in.' : v.pensioen <= v.nu ? 'De pensioenleeftijd moet hoger zijn dan de leeftijd nu.'
+  : !/^\d{4}-\d\d-\d\d$/.test(v.startdatum) ? 'Vul een startdatum in.' : rtWacht(v) < 0 ? 'Kies een startdatum vanaf deze maand.' : rtWacht(v) >= Math.round((v.pensioen - v.nu) * 12) ? 'De startdatum moet voor het pensioen liggen.'
+  : v.eind <= v.pensioen ? 'Het geld moet reiken tot na de pensioenleeftijd.' : v.eind > 120 ? 'Kies een eindleeftijd tot 120 jaar.' : v.rendement > 20 || v.rendementna > 20 || v.inflatie > 20 || v.kosten > 20 ? 'Kies percentages tot 20%.' : null;
+
+// Arbeidskorting 2027 onder de AOW-leeftijd (rekenbuddy.nl, 22 dec 2026, volgt de tabel van de Belastingdienst): [vanaf, korting op dat punt, percentage erboven]
+const RT_ARBEID = [[0, 0, .08273], [12438, 1029, .30297], [26865, 5400, .01869], [47784, 5791, -.0651]];
+const rtArbeid = ink => { const [van, basis, pct] = RT_ARBEID.findLast(([x]) => ink >= x) || RT_ARBEID[0]; return Math.max(0, basis + (ink - van) * pct); };
+/** Netto per jaar van een brutoloon per jaar in loondienst (na aftrek van de eigen pensioenpremie): inkomstenbelasting min algemene heffingskorting en arbeidskorting. */
+function rtNetto(bruto) {
+  const algemeen = Math.max(0, BOX1.korting - Math.max(0, bruto - BOX1.kortingVanaf) * BOX1.kortingAf);
+  return bruto - Math.max(0, box1(bruto, false) - algemeen - rtArbeid(bruto));
+}
+// Zelfstandige 2027, met urencriterium: zelfstandigenaftrek, mkb-winstvrijstelling en de bijdrage Zvw (dezaak.nl en ondernemersupdate.nl, dec 2026)
+const RT_ZZP = { aftrek: 900, mkb: .127, zvw: .0502, zvwMax: 82543 };
+const rtBelastbaar = winst => Math.max(0, winst - RT_ZZP.aftrek) * (1 - RT_ZZP.mkb), rtZvw = winst => RT_ZZP.zvw * Math.min(rtBelastbaar(winst), RT_ZZP.zvwMax);
+/** Netto per jaar van de winst van een zelfstandige: inkomstenbelasting min heffingskortingen, en de bijdrage Zvw. Aftrekposten tellen in de hoogste schijf maar tegen het tarief van de tweede. */
+function rtNettoZzp(winst) {
+  const belastbaar = rtBelastbaar(winst), hoog = Math.min(winst - belastbaar, Math.max(0, winst - BOX1.grens[1])) * (BOX1.tarief[2] - BOX1.tarief[1]);
+  const algemeen = Math.max(0, BOX1.korting - Math.max(0, belastbaar - BOX1.kortingVanaf) * BOX1.kortingAf);
+  return winst - Math.max(0, box1(belastbaar, false) + hoog - algemeen - rtArbeid(winst)) - rtZvw(winst);
+}
+/** Welk bedrag vóór belasting hoort bij dit netto? */
+function rtTerug(reken, netto) { let a = 0, b = netto * 3 + 1; for (let i = 0; i < 44; i++) { const m = (a + b) / 2; if (reken(m) < netto) a = m; else b = m; } return b; }
+
+/** Twee rekentools met dezelfde opzet: zelfstandig (alles zelf beleggen) en in loondienst (ook pensioen via het werk). Elk bewaart zijn eigen invulling; de schakelaar onder het inlegschema neemt de gedeelde gegevens mee naar de andere. */
+function rekentool(werk) {
+  localStorage.setItem('rekentool-laatst', werk);
+  const dienst = werk === 'dienst', sleutel = dienst ? 'rekentool-dienst' : 'rekentool';
+  let v = { ...RT_BEGIN };
+  try {
+    const oud = JSON.parse(localStorage.getItem(sleutel) || localStorage.getItem('rekentool') || '{}');
+    if (!['verkopen', 'houden'].includes(oud.koop)) delete oud.koop;
+    // eerder was dit één zelf ingevuld bedrag (beginwaarde 400): een eigen bedrag blijft gelden, min de geschatte OZB
+    if (oud.w_later >= 0 && oud.w_later !== 400 && !('w_onderhoud' in oud)) oud.w_onderhoud = Math.max(0, oud.w_later - (rtOzb({ ...v, ...oud }) || 0));
+    v = { ...v, ...oud };
+  } catch { /* onleesbaar: gewoon opnieuw beginnen */ }
+  for (const k of Object.keys(v)) if (!(k in RT_BEGIN)) delete v[k]; // keuzes van een eerdere versie
+  v.werk = werk;
+  v.startdatum = vandaag(); // we rekenen altijd vanaf vandaag
+  const tint = i => { const t = SPECTRUM[i % SPECTRUM.length]; return `--g1:${t[0]};--g2:${t[1]}`; };
+  const rtRij = ([k, naam]) => `<tr><td><label for="rt-${k}">${naam}</label></td><td><span class="rteuro"><i>€</i><input id="rt-${k}" inputmode="decimal" autocomplete="off" data-rtv="${k}" value="${Number.isFinite(v[k]) ? invoerBedrag(v[k]) : ''}"></span></td></tr>`;
+  const rtVeld = ([k, l, stap, voor, na, uitleg]) => `<div class="rtveld"><label for="rt-${k}">${l}</label>
+        <div class="rtinvoer"><button type="button" data-stap="${k}" data-d="${-stap}" aria-label="${l} lager">−</button><span class="rtgetal">${voor ? `<i>${voor}</i>` : ''}<input id="rt-${k}" inputmode="${k === 'w_groei' ? 'text' : 'decimal'}" autocomplete="off" data-rtv="${k}" value="${Number.isFinite(v[k]) ? invoerBedrag(v[k]) : ''}">${na ? `<i>${na}</i>` : ''}</span><button type="button" data-stap="${k}" data-d="${stap}" aria-label="${l} hoger">+</button></div>
+        ${uitleg ? `<small>${uitleg}</small>` : ''}</div>`;
+  app.innerHTML = `<div class="secties">
+    <section class="sectie" style="${tint(7)}"><details class="rtklap" data-klap="inkomen"><summary class="sectie-kop">${icoon('onroerend')}<h2>Gewenst inkomen</h2><span class="rtkort" id="rt-kortsom" aria-live="polite"></span><svg class="gpijl" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="rtkosten">${RT_KOSTGROEPEN.map(([titel, posten], g) => `<div class="kaart"><h3>${titel}</h3><table>
+      <tbody>${posten.map(rtRij).join('')}</tbody></table>
+      <div class="rtsom"><span>Samen</span><b data-ksom="${g}"></b></div></div>`).join('')}
+      <div class="kaart rtsom rttotaal"><span>Totaal per maand nu</span><b id="rt-ksom"></b></div></div></details></section>
+    ${RT_BLOKKEN.map(([titel, ico, velden], b) => `<section class="sectie rtblok" style="${tint([5, 1][b])}"><div class="sectie-kop">${icoon(ico)}<h2>${titel}</h2>${b ? '' : '<button type="button" class="klein-knop" id="rt-leeg">Opnieuw beginnen</button>'}</div>
+      <div class="rtvelden n${velden.length}">${velden.map(rtVeld).join('')}</div></section>`).join('')}
+    <section class="sectie rtblok" style="${tint(2)}"><div class="sectie-kop">${icoon('onroerend')}<h2>Koophuis</h2></div>
+      <div id="rt-koop">${RT_KOOP.map(([kop, ...rijen]) => `<div class="rtgroep"><h3>${kop}</h3>${rijen.map(velden => `<div class="rtvelden n${velden.length}">${velden.map(rtVeld).join('')}</div>${velden[0][0] === 'w_rest' ? `<div class="rtrest" id="rt-rest"><div class="rtkeuze" role="group" aria-label="Aflossingsvrij deel aan het eind">${[['ineens', 'In één keer aflossen'], ['lening', 'Aflossingsvrij laten']].map(([k, naam]) => `<button type="button" data-rest="${k}">${naam}</button>`).join('')}</div><p class="rtuitleg" aria-live="polite"></p></div>` : velden[0][0] === 'w_onderhoud' ? '<div class="rtrest" id="rt-later"><p class="rtuitleg" aria-live="polite"></p></div>' : ''}`).join('')}</div>`).join('')}</div></section>
+    <section class="sectie" style="${tint(7)}" id="rt-schema"><details class="rtklap" data-klap="schema"><summary class="sectie-kop">${icoon('middelen')}<h2>Inlegschema</h2><span class="rtkort" id="rt-kort"></span><svg class="gpijl" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div id="rt-termijnen"></div></details></section>
+    <div class="rtwissel"><div class="rtkeuze" role="group" aria-label="Soort werk">${[['zzp', 'Zelfstandig'], ['dienst', 'In loondienst']].map(([k, naam]) => `<button type="button" data-werk="${k}" aria-pressed="${k === werk}">${naam}</button>`).join('')}</div>
+      <div class="rtkeuze" role="group" aria-label="Koophuis">${[['verkopen', 'Huis verkopen'], ['houden', 'Huis houden']].map(([k, naam]) => `<button type="button" data-koop="${k}">${naam}</button>`).join('')}</div></div>
+    <section class="sectie rtnaast" style="${tint(2)}" id="rt-loon" aria-live="polite"></section>
+    <section class="sectie rtnaast" style="${tint(4)}"><div class="sectie-kop">${icoon('pensioen')}<h2>Na je pensioen</h2></div><div id="rt-uit" aria-live="polite"></div></section>
+    <section class="sectie" style="${tint(5)}" id="rt-slot"><div class="sectie-kop">${icoon('onroerend')}<h2>Conclusie en advies</h2></div><div class="rtvelden n2">${RT_VERDIEN.map(rtVeld).join('')}</div><div id="rt-slotin" aria-live="polite"></div></section>
+    ${dienst ? '' : `<section class="sectie" style="${tint(6)}"><details class="rtklap"><summary class="sectie-kop">${icoon('bedrijf')}<h2>Zakelijke kosten en omzet</h2><span class="rtkort" id="rt-kortomzet"></span><svg class="gpijl" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="rtkosten">
+      <div class="kaart"><h3>Zakelijke kosten per maand, zonder btw</h3><table><tbody>${RT_ZAKELIJK.map(rtRij).join('')}</tbody></table><div class="rtsom"><span>Samen</span><b id="rt-zsom"></b></div></div>
+      <div class="kaart" id="rt-opbouw" aria-live="polite"></div></div></details></section>`}
+    <section class="sectie" style="${tint(0)}" id="rt-verloop"><details class="rtklap" data-klap="verloop"><summary class="sectie-kop">${icoon('beleggingen')}<h2>Verloop van de pot</h2><span class="rtkort"></span><svg class="gpijl" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="grafiek" id="rt-grafiek"></div></details></section>
+    <section class="sectie" style="${tint(2)}" id="rt-wat"><details class="rtklap" data-klap="wat"><summary class="sectie-kop">${icoon('pensioen')}<h2>Wat als</h2><span class="rtkort"></span><svg class="gpijl" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div id="rt-watin"></div></details></section></div>`;
+  const uit = document.getElementById('rt-uit'), wat = document.getElementById('rt-wat'), verloopVak = document.getElementById('rt-verloop'), schema = document.getElementById('rt-schema'), loonVak = document.getElementById('rt-loon');
+  const t = (label, bedrag, sub, klas = '') => `<div class="tegel ${klas}"><div class="label">${label}</div><div class="bedrag">${bedrag}</div><div class="rest"><div class="klein">${sub}</div></div></div>`;
+  const leeftijd = x => `${num1.format(x)}e`;
+  let R = null;
+  const teken = () => {
+    if (!R || !verloopVak.querySelector('details').open) return; // dichtgeklapt heeft de grafiek geen breedte; bij openen tekenen we alsnog
+    const begin = vandaag().slice(0, 7), labels = [begin]; while (labels.length <= R.tot) labels.push(volgendeMaand(labels.at(-1)));
+    grafiek(document.getElementById('rt-grafiek'), { labels, hoogte: 300, gestapeld: true, alleenTotaal: true, series: [{ naam: 'In de pot', kleur: '#635bff', waarden: R.reeks }], stippen: [{ i: R.n, tekst: `Pensioen op ${leeftijd(v.pensioen)}` }] });
+  };
+  let vorige = null, denkt = 0; // de invulling waar het slotblok nu bij hoort, en de timer van het laadanimatietje
+  const reken = () => {
+    const nu = JSON.stringify(v);
+    localStorage.setItem(sleutel, nu);
+    koophuis(); toon(rtScenario(v));
+    if (nu !== vorige) { vorige = nu; vraagAdvies(); }
+  };
+  const vak = document.getElementById('rt-slotin');
+  /** Het advies komt pas na een klik op de knop; bij elke wijziging verdwijnt het weer en staat de knop er opnieuw. */
+  const vraagAdvies = () => {
+    clearTimeout(denkt);
+    const S = ['verkopen', 'houden'].map(k => rtScenario(v, k)), mis = S.findIndex(w => rtFout(w)), y = scrollY;
+    vak.innerHTML = mis >= 0 ? `<p class="rtuitleg">Voor het advies moeten beide opties compleet zijn. Bij Huis ${S[mis].koop}: ${rtFout(S[mis])}</p>` : '<div class="rtvraag"><button type="button" class="primair">Geef advies</button></div>';
+    // zonder advies is de pagina korter; houd onderaan net genoeg ruimte over zodat het veld dat je wijzigt niet verspringt
+    const tekort = y + innerHeight - document.documentElement.scrollHeight;
+    if (tekort > 0) { vak.style.minHeight = `${vak.offsetHeight + tekort}px`; scrollTo({ top: y, behavior: 'instant' }); }
+    const knop = vak.querySelector('button'); if (knop) knop.onclick = denkNa;
+  };
+  const denkNa = () => {
+    const stappen = ['Huis verkopen en huis houden vergelijken…', 'Zelfstandig en loondienst afwegen…', 'Advies opstellen…'];
+    vak.innerHTML = '<div class="rtvraag"><div class="rtdenk" aria-hidden="true"><i></i><i></i><i></i></div><p></p></div>';
+    const stap = i => {
+      if (!vak.isConnected) return; // intussen naar een andere pagina
+      if (i === stappen.length) { vak.style.minHeight = ''; conclusie(); return; }
+      vak.querySelector('p').textContent = stappen[i]; denkt = setTimeout(stap, 800, i + 1);
+    };
+    stap(0);
+  };
+  /** Slotconclusie: beide opties doorgerekend, met de voors en tegens die bij deze bedragen horen. */
+  const conclusie = () => {
+    const S = ['verkopen', 'houden'].map(k => rtScenario(v, k));
+    const [V, H] = S.map(w => rtPlan(w)), kost = P => P.leven + P.inleg, d = kost(V) - kost(H), over = P => P.inleg < .5 && P.over > 1 ? P.over / P.f(P.tot) : 0, scheelt = V.inleg - H.inleg;
+    const inPot = rtInlegHuis(v), zelf = v.w_over - inPot, klaar = v.nu + v.w_jaar, eind = leeftijd(v.eind), L = rtHuisLasten(v), daalt = v.w_jaar > 0 && L.nu > L.later, herlenen = L.vrij > 0 && L.lening, ineens = L.vrij > 0 && !L.lening, gelijk = rtGelijkeHuur(v, kost(H));
+    const straks = daalt && klaar < v.pensioen ? d + L.nu - L.later : null; // verschil per maand zodra de hypotheek is afgelost
+    const huisBedrag = x => { const k = Math.round(x / 1000) * 1000; return `${euro(Math.abs(k))} ${k < 0 ? 'restschuld' : 'overwaarde'}`; }; // daalt het huis onder de hypotheek, dan is het een restschuld
+    const huisNu = j => huisBedrag(rtOverwaarde(v, j) / (1 + v.inflatie / 100) ** j); // geschatte overwaarde in geld van nu
+    const prijzen = g => g > 0 ? `stijgen de huizenprijzen maar ${pctNL(g)} per jaar` : g < 0 ? `dalen de huizenprijzen ${pctNL(-g)} per jaar` : 'blijven de huizenprijzen gelijk';
+    const pm = x => `${euro(Math.abs(x))} per maand`;
+    // Eén advies over huis en werk samen. Het huis: wat heb je op de pensioendatum extra; scheelt het weinig, dan houden, want dat kun je nog terugdraaien (niet als de prijzen dalen: dan kost wachten juist geld).
+    // Het werk: waar houd je bij die keuze het meest van over; scheelt het minder dan 100 per maand, dan loondienst. Kun je met houden wonen en leven niet eens betalen en met verkopen wel, dan toch verkopen.
+    const A = rtHuisAdvies(v, V, H), laag = rtHuisAdvies(v, V, H, v.w_groei - RT_GROEIMARGE), verschil = A.houden - A.verkopen, krap = v.w_groei >= 0 && Math.abs(verschil) < .1 * Math.max(Math.abs(A.houden), Math.abs(A.verkopen));
+    const duizend = x => euro(Math.round(x / 1000) * 1000), pl = leeftijd(v.pensioen), heeftZ = v.e_omzet > 0, heeftL = v.e_loon > 0;
+    let daar = {}; try { daar = JSON.parse(localStorage.getItem('rekentool')) || {}; } catch { /* dan de beginwaarden */ } // zakelijke kosten staan bij zelfstandig
+    const zak = Object.fromEntries(RT_ZAKELIJK.map(([k]) => [k, !dienst ? v[k] : Number.isFinite(daar[k]) ? daar[k] : RT_BEGIN[k]]));
+    const werk = w => { // de beste keuze tussen zelfstandig en loondienst bij dit huisscenario
+      const b = { ...w, ...zak }, Z = rtPlan({ ...b, werk: 'zzp' }), L = rtPlan({ ...b, werk: 'dienst' }), omzet = Z.bruto / 12 + RT_ZAKELIJK.reduce((som, [k]) => som + b[k], 0), loon = L.bruto / 12.96;
+      const oz = heeftZ ? rtOverZzp(b, v.e_omzet) : null, ol = heeftL ? rtOverDienst(b, v.e_loon) : null;
+      const zzp = heeftZ && (heeftL ? oz - ol >= 100 : oz >= 0), over = zzp ? oz : ol;
+      return { omzet, loon, oz, ol, zzp, over, inleg: over == null ? 0 : zzp ? rtReken(b).inleg : rtReken(b, rtWerkpensioen(b, v.e_loon * 12.96)).inleg };
+    };
+    const beter = verschil > 0 || krap, wH = werk(S[1]), wV = werk(S[0]), nood = beter && wH.over != null && wH.over + wH.inleg < 0 && wV.over != null && wV.over + wV.inleg >= 0;
+    const houd = beter && !nood, w = houd ? wH : wV, ander = houd ? wV : wH;
+    const adviesKop = `${houd ? 'Houd' : 'Verkoop'} je huis en ${w.zzp ? 'werk als zelfstandige' : 'ga in loondienst'}`;
+    // het advies als doorlopend verhaal: eerst nu tegenover later, dan de pensioendatum, dan de afweging
+    const ook = zelf >= 1 ? ` en je houdt ${euro(zelf)} van de overwaarde zelf` : '', op63 = herlenen ? `Vanaf je ${leeftijd(klaar)} betaal je alleen nog rente over het aflossingsvrije deel` : `Vanaf je ${leeftijd(klaar)} is de hypotheek afgelost`;
+    const vrijTekst = ineens ? ` Bij houden telt mee dat je ${euro(L.spaar)} per maand opzijzet om op je ${leeftijd(klaar)} het aflossingsvrije deel van ${euro(L.vrij)} af te lossen.` : herlenen ? ` Bij houden telt mee dat je het aflossingsvrije deel van ${euro(L.vrij)} op je ${leeftijd(klaar)} opnieuw leent. Dat kost dan ongeveer ${euro(L.rente)} rente per maand. De schuld blijft staan en gaat bij verkoop of overlijden van de overwaarde af; dat is hier al meegerekend.` : '';
+    const maand = d <= -10 ? `Verkopen lijkt nu aantrekkelijk: je bent dan ${pm(d)} goedkoper uit${ook}.${straks == null ? '' : straks >= 10 ? ` Maar dat voordeel is tijdelijk. ${op63} en dan is houden juist ${pm(straks)} goedkoper.` : straks <= -10 ? ` ${op63}. Het voordeel van verkopen wordt dan kleiner, maar blijft ${pm(straks)}.` : ` ${op63} en dan is dat voordeel weg.`}`
+      : `${d >= 10 ? `Houden is nu al ${pm(d)} goedkoper dan verkopen.` : 'Per maand maakt het nu bijna niets uit of je het huis verkoopt of houdt.'}${straks >= 10 ? ` ${op63} en ${d >= 10 ? 'loopt dat verschil op naar' : 'dan is houden'} ${pm(straks)}${d >= 10 ? '' : ' goedkoper'}.` : ''}${zelf >= 1 ? ` Daar staat tegenover dat je bij verkopen ${euro(zelf)} van de overwaarde zelf houdt.` : ''}`;
+    const huur = gelijk == null ? '' : ` De huur is daarbij belangrijk: bij ongeveer ${euro(gelijk)} per maand kosten beide opties nu evenveel, en als je meer huur betaalt, is houden goedkoper.`;
+    const later = `Op je ${pl} is je pensioen in beide gevallen geregeld, zolang je elke maand belegt wat nodig is. Als je het huis houdt, heb je daarnaast een huis met naar schatting ${huisBedrag(A.houden)}${L.gespaard(V.n) > 500 ? ', met wat je dan hebt gespaard voor de aflossing erbij' : ''}. Als je verkoopt, heb je geen huis meer${A.verkopen < -500 ? ` en ben je per saldo ongeveer ${duizend(-A.verkopen)} duurder uit, omdat wonen en beleggen samen over al die jaren meer kosten dan wanneer je blijft${zelf >= 1 ? '. Je buffer is daar al van afgetrokken' : ''}. Het rendement dat je daarover misloopt, telt daarin mee.` : A.verkopen > 500 ? `, maar wel ongeveer ${duizend(A.verkopen)}${zelf >= 1 ? ', met je buffer meegerekend' : ''}.${A.verkopen - zelf > 500 ? ' Dan moet je wel elke maand beleggen wat je door de verkoop goedkoper uit bent.' : ''}` : zelf >= 1 ? `. Je hebt dan wel een buffer van ${euro(zelf)}, maar die weegt niet op tegen de hogere kosten per maand in al die jaren.` : ' en ook geen extra geld.'}`;
+    const afweging = nood ? 'Op termijn levert houden dus meer op. Maar met dit inkomen kun je dan je kosten van nu niet betalen, en als je verkoopt wel. Daarom is verkopen hier toch de beste keuze.'
+      : krap ? 'Dat scheelt weinig. Dan is houden de veiligste keuze, want verkopen kan later altijd nog en terugkopen is lastig.'
+      : houd ? `${v.w_groei < 0 ? `Daarom weegt houden zwaarder, ook al wordt je huis minder waard. ` : 'Daarom weegt houden zwaarder. '}${laag.houden < laag.verkopen ? `Helemaal zeker is dat niet: ${prijzen(v.w_groei - RT_GROEIMARGE)}, dan is verkopen beter.` : v.w_groei > 0 ? 'Dat blijft zo als de huizenprijzen minder hard stijgen dan we nu verwachten.' : 'Dat blijft zo als de huizenprijzen nog wat harder dalen.'}`
+      : `Daarom weegt verkopen zwaarder. Bedenk wel dat je dan altijd blijft huren en op je ${eind} geen huis meer hebt.`;
+    // dalen de prijzen, dan ligt nu verkopen voor de hand; leg uit waarom dat wel of niet loont
+    const dalen = v.w_groei < 0 && !nood, extraHuur = Array.from({ length: V.tot }, (_, i) => v.w_huur - (i < Math.round(v.w_jaar * 12) ? L.nu : L.later)).reduce((a, b) => a + b, 0), omslag = dalen && houd ? rtOmslagHuur(v, H) : null;
+    const winst = !dalen ? '' : houd ? `Kun je dan niet beter nu verkopen en je winst pakken? Nee, want je moet daarna wel ergens wonen. ${extraHuur > v.w_over ? `Verkopen levert je nu één keer ${euro(v.w_over)} op, maar tot je ${eind} betaal je bij elkaar ongeveer ${duizend(extraHuur)} meer aan huur dan je aan woonlasten in je eigen huis kwijt zou zijn. Het verlies door de waardedaling is dus kleiner dan wat je extra kwijt bent aan huur.` : `Verkopen levert je nu één keer ${euro(v.w_over)} op, maar met een huur van ${pm(v.w_huur)} raak je dat voordeel in de loop van de jaren weer kwijt.`}${omslag ? ` Verkopen wordt pas beter als je voor minder dan ongeveer ${euro(omslag)} per maand een woning kunt huren.` : ''}`
+      : `Door nu te verkopen, pak je de overwaarde van ${euro(v.w_over)} voordat je huis minder waard wordt. Dat weegt hier op tegen de huur van ${pm(v.w_huur)} die je daarna betaalt.`;
+    const wat = x => x >= 0 ? `houd je ${euro(x)} per maand over` : `kom je ${euro(-x)} per maand tekort`, na = 'Daar zijn wonen, leven en beleggen voor je pensioen al af.';
+    const zeker = 'In loondienst betaalt je werkgever mee aan je pensioen en loopt je loon door bij ziekte.', mits = 'Dit klopt alleen als je die omzet elk jaar haalt en het geld voor je pensioen ook echt belegt.';
+    const werkTekst = (heeftZ && heeftL ? [`Als zelfstandige ${wat(w.oz)}, in loondienst ${wat(w.ol)}. ${na}`, w.zzp ? mits : Math.abs(w.oz - w.ol) < 100 ? `Het verschil is klein, dan geeft loondienst meer zekerheid. ${zeker}` : zeker]
+      : heeftZ ? w.zzp ? [`Als zelfstandige ${wat(w.oz)}. ${na} ${mits}`, `Vul ook je loon in om met loondienst te vergelijken.`] : [`Met deze omzet ${wat(w.oz)}; je hebt ${euro(w.omzet)} per maand nodig. In loondienst is ${euro(w.loon)} bruto per maand genoeg. ${zeker}`]
+      : heeftL ? [`In loondienst ${wat(w.ol)}. ${na} ${zeker}`, `Als zelfstandige heb je ${euro(w.omzet)} omzet per maand nodig.`]
+      : [`${zeker} Je hebt dan minstens ${euro(w.loon)} bruto per maand nodig. Haal je als zelfstandige elk jaar gemiddeld meer dan ${euro(w.omzet)} omzet per maand, dan kun je ook zelfstandig werken.`, 'Vul hierboven in wat je kunt verdienen, dan wordt dit advies preciezer.']).join(' ');
+    const samen = w.over == null || w.over >= 0 ? '' : w.over + w.inleg < 0 ? 'Je inkomen is te laag om nu van te wonen en te leven. Je moet dus meer verdienen of minder uitgeven.'
+      : `Je kunt nu wel rondkomen, maar je belegt dan ${euro(-w.over)} per maand te weinig voor je pensioen. ${houd ? 'Dat gat moet je later met je huis opvangen, door te verkopen of kleiner te gaan wonen.' : 'Dat gat moet je dichten door meer te verdienen, minder uit te geven of later met pensioen te gaan.'}${houd && ander.over >= 0 ? ` Als je nu verkoopt, houd je ${euro(ander.over)} per maand over, maar dan heb je later geen huis.` : ''}`;
+    const kaart = (naam, P, w, voor, tegen) => `<div class="kaart"><h3>${naam}</h3><div class="rtbedrag">${euro(kost(P))} <small>netto per maand</small></div><p class="sub">${euro(w.k_wonen)} wonen${w.koop === 'houden' && ineens ? ` (waarvan ${euro(L.spaar)} opzij voor de aflossing)` : ''}, ${euro(P.inleg)} beleggen en ${euro(P.leven - w.k_wonen)} om van te leven; dit heb je nu nodig</p>
+      ${[['voor', 'Voordelen', voor], ['tegen', 'Nadelen', tegen]].map(([k, titel, punten]) => `<h4>${titel}</h4><ul class="${k}">${punten.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`).join('')}</div>`;
+    vak.innerHTML = `<div class="rtklaar"><div class="kaart rtadvies"><small>Ons advies</small><h3>${adviesKop}</h3><p>${maand}${vrijTekst}${huur}</p><p>${later} ${afweging}</p>${winst ? `<p>${winst}</p>` : ''}<p>Dan je werk. ${werkTekst}${samen ? ` ${samen}` : ''}</p></div>
+      <div class="rtslot">
+      ${kaart('Huis verkopen', V, S[0], [
+        inPot >= 1 && `Er gaat meteen ${euro(inPot)} naar je pensioen.`,
+        scheelt <= -1 && `Je hoeft ${pm(scheelt)} minder te beleggen dan wanneer je het huis houdt.`,
+        zelf >= 1 && `Je hebt ${euro(zelf)} vrij te besteden of als buffer.`,
+        'Je hebt geen onderhoud meer en loopt geen risico als de huizenprijzen dalen.',
+      ], [
+        `Je blijft altijd huur betalen, nu ${pm(v.w_huur)}. Die stijgt mee met de inflatie.`,
+        over(V) >= 1 ? `Op je ${eind} heb je geen huis meer, wel nog ${euro(over(V))} in de pot.` : `Op je ${eind} heb je geen huis meer en is de pot leeg. Word je ouder, dan loopt de huur wel door.`,
+        scheelt >= 1 && `Ondanks de overwaarde moet je ${pm(scheelt)} meer beleggen dan wanneer je het huis houdt.`,
+        V.reeks[V.n] > H.reeks[H.n] && 'Je pensioen hangt sterker af van hoe je beleggingen het doen.',
+        'Je kunt het bijna niet terugdraaien: later weer kopen is lastig.',
+      ])}
+      ${kaart('Huis houden', H, S[1], [
+        `Op je ${eind} heb je je huis nog, met naar schatting ${huisNu(v.eind - v.nu)}${over(H) >= 1 ? ` en ${euro(over(H))} in de pot` : ''}.`,
+        daalt ? `${op63}${herlenen ? '. Je woonlasten dalen dan' : ' en dalen je woonlasten'} van ${euro(L.nu)} naar ${pm(L.later)}.` : v.w_jaar === 0 && 'Je hypotheek is al afgelost.',
+        scheelt >= 1 && `Je hoeft ${pm(scheelt)} minder te beleggen dan wanneer je verkoopt.`,
+        `Je houdt de keuze: je kunt later altijd nog verkopen. Op je ${leeftijd(v.pensioen)} is er naar schatting ${huisNu(v.pensioen - v.nu)}.`,
+      ], [
+        H.inleg >= .5 && `Je moet tot je pensioen elke maand zelf ${euro(H.inleg)} beleggen${scheelt <= -1 ? `, ${euro(-scheelt)} meer dan wanneer je verkoopt` : ''}. Lukt dat niet, dan kom je later tekort.`,
+        'De overwaarde zit vast in je huis. Je kunt er pas iets mee als je verkoopt of geld leent op het huis.',
+        ineens && `Op je ${leeftijd(klaar)} moet je ${euro(L.vrij)} in één keer aflossen. Heb je dat dan niet, dan moet je opnieuw lenen of verkopen.`,
+        herlenen && `Op je ${leeftijd(klaar)} moet je ${euro(L.vrij)} opnieuw lenen. De bank kijkt dan naar je inkomen van dat moment${klaar >= v.pensioen ? ', en dat is je pensioen' : ''}, en de rente kan hoger zijn. Deze schuld houd je ook na je pensioen.`,
+        daalt && !herlenen && klaar > v.pensioen && `De hypotheek loopt na je pensioen nog door, tot je ${leeftijd(klaar)}.`,
+        'Onderhoud is voor jouw rekening, en je huis kan ook minder waard worden.',
+      ])}</div>
+      <p class="rtuitleg">Alles is in geld van nu, en we rekenen erop dat het huis ${v.w_groei === 0 ? 'evenveel waard blijft' : `elk jaar ${pctNL(Math.abs(v.w_groei))} ${v.w_groei > 0 ? 'meer' : 'minder'} waard wordt`}. Het is een schatting: praat voor je beslist met een onafhankelijk financieel adviseur.</p></div>`;
+  };
+  /** Het blok Koophuis: de velden van de gekozen optie; de rest van de pagina rekent daarmee. */
+  const pctNL = x => `${num1.format(x)}%`;
+  const koophuis = () => {
+    const huur = document.getElementById('rt-k_wonen'), S = rtScenario(v);
+    app.querySelectorAll('[data-koop]').forEach(b => b.setAttribute('aria-pressed', b.dataset.koop === v.koop));
+    document.querySelector('label[for="rt-k_wonen"]').textContent = v.koop !== 'houden' ? 'Huur' : S.k_wonen > v.w_nu && v.w_jaar > 0 ? `Wonen (met ${euro(S.k_wonen - v.w_nu)} opzij voor de aflossing)` : 'Wonen';
+    if (document.activeElement !== huur) huur.value = Number.isFinite(S.k_wonen) ? invoerBedrag(S.k_wonen) : ''; // tijdens het typen niet overschrijven
+    const inleg = document.getElementById('rt-w_inleg'), eigenDeel = v.w_over - rtInlegHuis(v);
+    if (v.w_inleg == null) { inleg.value = Number.isFinite(v.w_over) ? invoerBedrag(v.w_over) : ''; breed(inleg); }
+    document.getElementById('rt-houdt').textContent = !(eigenDeel >= 0) ? '' : `${eigenDeel >= 1 ? `${euro(eigenDeel)} houd je zelf` : 'de hele overwaarde, als eerste inleg'}`;
+    const klaar = v.nu + v.w_jaar; document.getElementById('rt-aflos').textContent = !Number.isFinite(klaar) ? '' : v.w_jaar > 0 ? `dan ben je ${num1.format(klaar)}` : '0 = al afgelost';
+    const L = rtHuisLasten(v), rest = document.getElementById('rt-rest'); rest.hidden = !(L.vrij > 0);
+    app.querySelectorAll('[data-rest]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rest === v.w_restkeuze));
+    rest.querySelector('p').textContent = !Number.isFinite(L.spaar + L.rente + klaar) ? '' : L.lening ? `Vanaf je ${leeftijd(klaar)} betaal je ${euro(L.rente)} rente per maand, in geld van nu. De schuld van ${euro(L.vrij)} blijft staan en wordt bij verkoop of overlijden betaald uit de opbrengst van het huis.`
+      : `Hiervoor zet je tot je ${leeftijd(klaar)} elke maand ${euro(L.spaar)} opzij. Dat telt mee in je woonlasten.`;
+    for (const [k, x, pct, tekst] of [['w_onderhoud', rtOnderhoud(v), RT_ONDERHOUD, 'vuistregel: 1% van de waarde per jaar'], ['w_ozb', rtOzb(v), RT_OZB, 'gemiddeld in Nederland: 0,087% van de waarde per jaar']]) {
+      const veld = document.getElementById('rt-' + k), schat = rtSchat(v, pct);
+      if (v[k] == null) { veld.value = Number.isFinite(x) ? invoerBedrag(x) : ''; breed(veld); }
+      document.getElementById('rt-schat' + k.slice(2)).textContent = tekst + (Number.isFinite(schat) && v[k] != null && v[k] !== schat ? `, dat is ${euro(schat)}` : '');
+    }
+    const naLast = document.querySelector('#rt-later p'), delen = [`${euro(rtOnderhoud(v))} onderhoud`, `${euro(rtOzb(v))} OZB`, ...(L.vrij > 0 && L.lening ? [`${euro(L.rente)} rente over het aflossingsvrije deel`] : [])];
+    naLast.innerHTML = !Number.isFinite(L.later + klaar) ? '' : `<b>Woonlasten ${v.w_jaar > 0 ? `na de hypotheek, vanaf je ${leeftijd(klaar)}` : 'zonder hypotheek'}: ${euro(L.later)} per maand</b><br>${delen.slice(0, -1).join(', ')} en ${delen.at(-1)}, in geld van nu.${L.vrij > 0 && !L.lening ? ' Het aflossingsvrije deel is dan afgelost.' : ''}`;
+    const huis = document.getElementById('rt-w_waarde'), W = rtHuisWaarde(v), schuld = W - v.w_over;
+    if (v.w_waarde == null) { huis.value = Number.isFinite(W) ? invoerBedrag(W) : ''; breed(huis); }
+    document.getElementById('rt-schuld').textContent = schuld >= 0 ? `waarvan ${euro(v.w_over)} overwaarde en ${euro(schuld)} hypotheek en verkoopkosten` : '';
+  };
+  const toon = v => { // v is hier de som mét het gekozen scenario
+    const sommen = RT_KOSTGROEPEN.map(([, posten]) => posten.reduce((som, [k]) => som + v[k], 0)), leven = sommen.reduce((a, b) => a + b);
+    app.querySelectorAll('[data-ksom]').forEach(el => el.textContent = euro(sommen[+el.dataset.ksom])); document.getElementById('rt-ksom').textContent = euro(leven); document.getElementById('rt-kortsom').textContent = `${euro(leven)} p/m`;
+    const zakelijk = RT_ZAKELIJK.reduce((som, [k]) => som + v[k], 0), opbouw = document.getElementById('rt-opbouw'); if (!dienst) document.getElementById('rt-zsom').textContent = euro(zakelijk);
+    const fout = rtFout(v); R = fout ? null : rtPlan(v);
+    wat.hidden = verloopVak.hidden = loonVak.hidden = !!fout; if (opbouw) { opbouw.hidden = !!fout; if (fout) document.getElementById('rt-kortomzet').textContent = ''; } schema.hidden = !!fout || !v.start;
+    if (fout) { uit.innerHTML = `<div class="rtfout">${fout}</div>`; return; }
+    const jaren = (R.n - R.s) / 12, pot = R.reeks[R.n], fp = R.f(R.n), gatAow = v.aowleeftijd > v.pensioen, wanneer = maandLang(plusMaanden(vandaag().slice(0, 7), R.n)), aow = gatAow ? 0 : RT_AOW, uitPot = R.nettoStart, pens = R.pens && R.pens.vanaf <= R.n ? (gatAow ? R.pens.voor : R.pens.aow) : 0;
+    const nodig = rtNodig(v, R.n + 1), aflos = v.nu + v.wonenTot / 12; // hypotheek die na het pensioen nog doorloopt
+    const L = rtHuisLasten(v), houdt = v.koop === 'houden';
+    const extra = [nodig !== v.inkomen && `Op je ${leeftijd(aflos)} ${rtVrij(v) > 0 && v.w_restkeuze === 'lening' ? 'betaal je alleen nog rente over het aflossingsvrije deel' : 'is de hypotheek afgelost'}. Dan is er nog ${euro(v.inkomen)} per maand nodig (in geld van nu).`, gatAow && `Vanaf ${leeftijd(v.aowleeftijd)} komt er ${euro(RT_AOW)} uit de AOW voor een alleenstaande${dienst ? `, ${euro(R.pens.aow)} pensioen via je werk` : ''} en nog ${euro(R.nettoNa)} uit de pot (in geld van nu).`,
+      R.inleg < .5 && R.over > 1 && v.eind !== RT_ERFENIS && `Op je ${leeftijd(v.eind)} zit er nog ${euro(R.over)} in je pot (${euro(R.over / R.f(R.tot))} in geld van nu)${houdt ? ', naast de overwaarde van je huis' : v.w_over - v.start >= 1 ? ', naast je buffer' : ''}.`].filter(Boolean);
+    // Tot aan en na het pensioen hebben dezelfde rijen, zodat je ze kunt vergelijken: leven en wonen, samen per maand, waar dat bij hoort of vandaan komt, en onderaan wat daarvoor nodig is. Links in geld van nu, rechts in geld van dan met geld van nu eronder.
+    const rij = (tegels, klas = '') => `<div class="som pstand${klas}" style="--n: ${tegels.length}; grid-template-columns: repeat(${tegels.length}, minmax(0, 1fr)); gap: 0 16px; margin-top: 16px">${tegels.join('')}</div>`;
+    const wonenDan = nodig - v.inkomen + v.wonenLater, minder = leven - nodig;
+    // Buffer = het deel van de overwaarde dat bij verkopen niet naar het pensioen gaat. Erfenis = wat er op je 85e is: de pot, en het huis (met wat er opzij staat voor de aflossing) of de buffer, als die niet is uitgegeven en de inflatie bijhoudt.
+    // Het pensioen via het werk telt niet mee: dat stopt bij overlijden.
+    const buffer = houdt ? 0 : v.w_over - v.start, m85 = Math.max(0, Math.round((RT_ERFENIS - v.nu) * 12)), pot85 = (R.reeks[m85] || 0) / R.f(m85), huis85 = houdt ? (rtOverwaarde(v, m85 / 12) + L.gespaard(m85)) / R.f(m85) : 0;
+    const dan = (label, x, erbij = '', klas = 'pdatum', f = fp) => t(label, euro(x * f), `${euro(x)} in geld van nu${erbij}`, klas); // groot: het bedrag van dan, eronder in geld van nu
+    uit.innerHTML = rij([dan('Om van te leven', nodig - wonenDan),
+        dan('Wonen', wonenDan, !houdt ? '; huur' : nodig !== v.inkomen ? `; de hypotheek loopt tot je ${leeftijd(aflos)}` : L.vrij > 0 && L.lening ? `, waarvan ${euro(L.rente)} rente` : '; zonder hypotheek')])
+      + rij([dan(`Nodig per maand op ${leeftijd(v.pensioen)}, in ${wanneer}`, nodig, Math.abs(minder) < .5 ? ', evenveel als nu' : `, ${euro(Math.abs(minder))} ${minder > 0 ? 'minder' : 'meer'} dan nu`)])
+      + rij([gatAow ? t('Uit de AOW', euro(0), `begint pas op ${leeftijd(v.aowleeftijd)}`, 'pdatum') : dan('Uit de AOW', aow, '; voor een alleenstaande'),
+        ...(dienst ? [pens ? dan('Pensioen via werk', pens, '; netto') : t('Pensioen via werk', euro(0), `begint pas op ${leeftijd(v.nu + R.pens.vanaf / 12)}`, 'pdatum')] : []),
+        dan(dienst ? 'Uit je eigen pot' : 'Uit je pot', uitPot)])
+      + rij([dan(`${R.inleg < .5 ? 'In' : 'Nodig in'} je ${dienst ? 'eigen ' : ''}pot op ${leeftijd(v.pensioen)}`, pot / fp, '', 'ptotaal'),
+        ...(dienst ? [dan('Pensioenpot via je werk', R.pens.pot, `; op je ${leeftijd(v.nu + R.pens.vanaf / 12)}, vóór belasting`, 'pdatum', R.f(R.pens.vanaf))] : [])], ' pkleur')
+      + rij([dan(`Erfenis op je ${leeftijd(RT_ERFENIS)}`, pot85 + huis85 + buffer, houdt ? `: ${euro(Math.abs(huis85))} ${huis85 < 0 ? 'restschuld op' : 'overwaarde van'} je huis${L.vrij > 0 && (L.lening || m85 < Math.round(v.w_jaar * 12)) ? ' (het aflossingsvrije deel is er al af)' : ''} en ${euro(pot85)} in je pot` : `: ${euro(pot85)} in je pot${buffer >= 1 ? ` en ${euro(buffer)} buffer, als je die niet uitgeeft` : ''}`, 'pdatum', R.f(m85))])
+      + (extra.length ? `<p class="rtuitleg">${extra.join(' ')}</p>` : '');
+    // onder de streep: kosten + inleg = netto, en het brutoloon dat daarbij hoort
+    const netto = leven + R.inleg, omzet = R.bruto / 12 + zakelijk, zvw = rtZvw(R.bruto) / 12;
+    if (opbouw) document.getElementById('rt-kortomzet').textContent = `omzet ${euro(omzet)} p/m`;
+    if (opbouw) opbouw.innerHTML = `<h3>Zo is je benodigde omzet opgebouwd</h3><table><tbody>${[['Kosten om te leven', leven], ['Beleggen voor je pensioen', R.inleg], ['Inkomstenbelasting', R.bruto / 12 - netto - zvw], ['Bijdrage Zorgverzekeringswet', zvw], ['Zakelijke kosten', zakelijk]]
+      .map(([naam, x]) => `<tr><td>${naam}</td><td class="rtvast">${euro(x)}</td></tr>`).join('')}</tbody></table><div class="rtsom"><span>Benodigde omzet, zonder btw</span><b>${euro(omzet)}</b></div>`;
+    loonVak.innerHTML = `<div class="sectie-kop">${icoon('bedrijf')}<h2>Tot aan je pensioen</h2></div>`
+      + rij([t('Om van te leven', euro(leven - v.k_wonen), 'uit het blok Gewenst inkomen', 'pdatum'),
+        t('Wonen', euro(v.k_wonen), !houdt ? 'huur' : L.vrij > 0 && !L.lening ? `waarvan ${euro(L.spaar)} opzij voor de aflossing` : v.w_jaar === 0 ? 'zonder hypotheek' : 'met hypotheek', 'pdatum')])
+      + rij([t('Nodig per maand nu', euro(leven), 'leven en wonen samen', 'pdatum')])
+      + rij([t('Beleggen per maand', euro(R.inleg), R.inleg < .5 ? v.start ? 'de eerste inleg is genoeg' : 'beleggen is niet nodig' : `${num1.format(jaren)} jaar lang, voor je pensioen`, 'pdatum rtpaars'),
+        t('Samen netto nodig', euro(netto), `per maand${dienst ? ', met vakantiegeld' : ''}; ${euro(netto * 12)} per jaar`, 'pdatum')])
+      + rij(dienst ? [t('Bruto per maand', euro(R.bruto / 12), `inclusief 8% vakantiegeld; in je contract staat dan ${euro(R.bruto / 12.96)} zonder vakantiegeld`, 'ptotaal'), t('Bruto per jaar', euro(R.bruto), 'inclusief 8% vakantiegeld', 'pdatum')]
+        : [t('Benodigde omzet per maand', euro(omzet), 'Ex BTW, incl zakelijke kosten, belastingen en bijdrage Zvw', 'ptotaal'), t('Benodigde omzet per jaar', euro(omzet * 12), `zonder btw; daarvan is ${euro(R.bruto)} winst vóór belasting`, 'pdatum')], ' pkleur')
+      + rij([t('Buffer', euro(buffer), houdt ? 'je overwaarde zit in je huis' : buffer >= 1 ? 'restant van de overwaarde, vrij te besteden' : 'de hele overwaarde gaat naar je pensioen', 'pdatum')]);
+    if (v.start) {
+      const T = R.termijnen, k = T.length, maand = R.inleg >= .5; let som = 0;
+      const rijen = T.map((b, i) => { som += b + R.inleg; return `<tr><td>${datumNL(rtDatum(v, i))}</td><td><b>${euro(b)}</b></td>${maand ? `<td>${euro(R.inleg)}</td><td class="rtsamen">${euro(b + R.inleg)}</td>` : ''}<td>${euro(som)}</td></tr>`; }).join('');
+      document.getElementById('rt-kort').textContent = k > 1 ? `${euro(v.start)} in ${k} termijnen` : `${euro(v.start)} in één keer`;
+      document.getElementById('rt-termijnen').innerHTML = `<div class="kaart scroll"><table><thead><tr><th>Datum</th><th>Eerste inleg</th>${maand ? '<th>Maandelijkse inleg</th><th class="rtsamen">Samen</th>' : ''}<th>Totaal ingelegd</th></tr></thead>
+        <tbody>${rijen}${maand && R.n - R.s > k ? `<tr><td>Daarna elke maand</td><td>–</td><td>${euro(R.inleg)}</td><td class="rtsamen">${euro(R.inleg)}</td><td></td></tr>` : ''}</tbody></table></div>
+        <p class="rtuitleg">${k > 1 ? `De eerste inleg van ${euro(v.start)} gaat in ${k} maandelijkse termijnen de markt in. Zo hangt het resultaat minder af van de koers op één dag. Gemiddeld kost spreiden wel iets aan rendement, omdat een deel later wordt belegd. Over het geld dat nog wacht is geen rente gerekend.` : `De eerste inleg van ${euro(v.start)} wordt in één keer belegd.`}</p>`;
+    }
+    const anders = [...(R.termijnen.length > 1 ? [['Eerste inleg in één keer', { ineens: true }]] : []), ['1% minder rendement', { rendement: v.rendement - 1, rendementna: v.rendementna - 1 }], ['1% meer rendement', { rendement: v.rendement + 1, rendementna: v.rendementna + 1 }], ['2 jaar eerder stoppen', { pensioen: v.pensioen - 2 }], ['2 jaar langer werken', { pensioen: v.pensioen + 2 }],
+      ['5 jaar later beginnen', { startdatum: rtDatum(v, 60) }], ['5 jaar langer leven', { eind: v.eind + 5 }], [`${euro(250)} per maand minder nodig`, { inkomen: v.inkomen - 250 }]]
+      .map(([naam, w]) => [naam, { ...v, ...w }]).filter(([, w]) => !rtFout(w));
+    document.getElementById('rt-watin').innerHTML = `<div class="kaart scroll"><table><thead><tr><th>Verandering</th><th>Per maand beleggen</th><th>Verschil</th></tr></thead>
+      <tbody>${anders.map(([naam, w]) => { const x = rtPlan(w).inleg; return `<tr><td>${naam}</td><td><b>${euro(x)}</b></td><td>${x - R.inleg >= 0 ? '+' : '−'}${euro(Math.abs(x - R.inleg))}</td></tr>`; }).join('')}</tbody></table></div>`;
+    teken();
+  };
+  app.querySelectorAll('[data-rtv]').forEach(el => el.oninput = () => { const x = parseBedrag(el.value.replace(/[−–]/g, '-')); v[el.dataset.rtv] = x == null ? /^e_/.test(el.dataset.rtv) ? null : (['w_inleg', 'w_rest'].includes(el.dataset.rtv) || /^[kz]_/.test(el.dataset.rtv) ? 0 : NaN) : x; reken(); });
+  // Wonen bij Gewenst inkomen is hetzelfde bedrag als in Koophuis: de huur bij verkopen, de woonlasten nu bij houden (of die van daarna als de hypotheek al is afgelost); wat opzij gaat voor de aflossing hoort niet bij dat veld
+  const wonen = document.getElementById('rt-k_wonen');
+  wonen.oninput = () => {
+    const k = v.koop === 'verkopen' ? 'w_huur' : v.w_jaar === 0 ? 'w_onderhoud' : 'w_nu', L = rtHuisLasten(v), veld = document.getElementById('rt-' + k);
+    v[k] = Math.max(0, (parseBedrag(wonen.value) ?? 0) - (k === 'w_nu' ? L.nu - v.w_nu || 0 : k === 'w_onderhoud' ? rtOzb(v) || 0 : 0));
+    veld.value = invoerBedrag(v[k]); breed(veld); reken();
+  };
+  wonen.onblur = koophuis;
+  const breed = el => { const c = (el.value.match(/[0-9−–-]/g) || []).length, p = el.value.length - c; el.style.width = `calc(${Math.max(1, c)}ch + ${p * .5}ch + 2px)`; }; // het getal staat in het midden, dus het veld is zo breed als het getal
+  app.querySelectorAll('[data-rtv]').forEach(el => { if (el.closest('.rtgetal')) { breed(el); el.addEventListener('input', () => breed(el)); } el.onfocus = () => el.select(); });
+  app.querySelectorAll('[data-stap]').forEach(el => el.onclick = () => {
+    const k = el.dataset.stap, veld = document.getElementById('rt-' + k), oud = Number.isFinite(v[k]) ? v[k] : k === 'w_inleg' ? v.w_over || 0 : k === 'w_waarde' ? rtHuisWaarde(v) || 0 : k === 'w_onderhoud' ? rtOnderhoud(v) || 0 : k === 'w_ozb' ? rtOzb(v) || 0 : /^e_/.test(k) ? 3000 : RT_BEGIN[k];
+    v[k] = Math.min(k === 'w_inleg' && v.w_over >= 0 ? v.w_over : Infinity, Math.max(k === 'w_groei' ? -20 : 0, Math.round((oud + +el.dataset.d) * 100) / 100)); veld.value = invoerBedrag(v[k]); breed(veld); reken();
+  });
+  app.querySelectorAll('[data-koop]').forEach(b => b.onclick = () => { // boven de schakelaar kan de pagina korter of langer worden (inlegschema); houd hem op zijn plek
+    const plek = b.getBoundingClientRect().top; v.koop = b.dataset.koop; reken();
+    scrollTo({ top: scrollY + b.getBoundingClientRect().top - plek, behavior: 'instant' });
+  });
+  app.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => { v.w_restkeuze = b.dataset.rest; reken(); });
+  // wisselen: alles gaat mee naar de andere rekentool, behalve de zakelijke kosten, die alleen bij zelfstandig bestaan; de schakelaar blijft op dezelfde plek in beeld
+  app.querySelectorAll('[data-werk]').forEach(b => b.onclick = () => {
+    const naar = b.dataset.werk; if (naar === werk) return;
+    const doel = naar === 'dienst' ? 'rekentool-dienst' : 'rekentool', eigen = naar === 'dienst' ? [] : RT_ZAKELIJK, plek = b.getBoundingClientRect().top, open = [...app.querySelectorAll('[data-klap]')].filter(d => d.open).map(d => d.dataset.klap);
+    let daar = {}; try { daar = JSON.parse(localStorage.getItem(doel)) || {}; } catch { /* onleesbaar: dan de beginwaarden */ }
+    localStorage.setItem(doel, JSON.stringify({ ...v, ...Object.fromEntries(eigen.map(([k]) => [k, daar[k] ?? RT_BEGIN[k]])) }));
+    window.addEventListener('hashchange', () => { // na route(), die de nieuwe pagina tekent
+      app.querySelectorAll('[data-klap]').forEach(d => { d.open = open.includes(d.dataset.klap); });
+      const knop = app.querySelector(`[data-werk="${naar}"]`); if (!knop) return;
+      scrollTo({ top: scrollY + knop.getBoundingClientRect().top - plek, behavior: 'instant' }); knop.focus({ preventScroll: true });
+    }, { once: true });
+    location.hash = doel;
+  });
+  document.getElementById('rt-leeg').onclick = () => { localStorage.setItem(sleutel, '{}'); rekentool(werk); };
+  verloopVak.querySelector('details').addEventListener('toggle', teken);
+  reken();
+  herteken = teken;
+}
+
+let herteken = null;
+const route = () => rekentool(location.hash === '#rekentool' ? 'zzp' : location.hash === '#rekentool-dienst' ? 'dienst' : localStorage.getItem('rekentool-laatst') || 'dienst');
+window.addEventListener('hashchange', route);
+let wachtMaat; window.addEventListener('resize', () => { clearTimeout(wachtMaat); wachtMaat = setTimeout(() => herteken && herteken(), 150); });
+route();
+</script>
+</body>
+</html>
